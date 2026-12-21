@@ -1,5 +1,10 @@
 # Self-Hosting on Dokploy
 
+> Simpler path: one Dokploy Compose service with `docker-compose.dokploy.yml`
+> runs web, worker, cron, Postgres and Redis together. See
+> [DOKPLOY_SETUP.md](../DOKPLOY_SETUP.md). The guide below is the
+> Nixpacks/separate-Applications alternative.
+
 This guide covers deploying OpenReply on your own server using [Dokploy](https://dokploy.com), as an alternative to the Vercel + Railway setup covered in `docs/setup.md`. Running everything on your own Dokploy instance means no per-seat hosting fees and no usage caps — but there are a few gotchas specific to this setup worth knowing up front.
 
 ## Overview

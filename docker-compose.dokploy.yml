@@ -1,0 +1,103 @@
+# OpenReply — production stack for Dokploy (Compose service, built from Git).
+#
+# Standalone: does not extend docker-compose.yml, which stays the local dev
+# file. Setup guide: DOKPLOY_SETUP.md. Variables: .env.dokploy.example.
+#
+# - Dokploy writes the Environment tab to .env next to this file. Compose reads
+#   it for ${VAR} below, and env_file passes it into the app containers.
+# - Do not add ports or container_name. Attach the domain in Dokploy's Domains
+#   tab (service "web", port 3000); Dokploy adds the Traefik labels and joins
+#   only that service to its proxy network. Postgres and Redis stay on this
+#   stack's private network and are never published.
+# - Run one worker and one cron only: the worker also runs the comment poller,
+#   and a second copy would sweep twice. Do not scale them.
+
+x-app: &app
+  build: .
+  image: openreply-app:dokploy
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    # Built from POSTGRES_PASSWORD so the password lives in one place. Use a
+    # hex password (openssl rand -hex 32): it goes into a URL unescaped.
+    DATABASE_URL: postgresql://openreply:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/openreply
+    REDIS_URL: redis://redis:6379
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: openreply
+      POSTGRES_USER: openreply
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openreply -d openreply"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # AOF so queued and delayed DM jobs survive a restart. BullMQ needs
+    # noeviction: an evicted job key is a lost or corrupted job.
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    <<: *app
+    # Migrations run here, at start: the build has no network to reach the DB.
+    # migrate deploy only applies committed migrations, takes an advisory lock,
+    # and is a no-op when the schema is current. A failed migration stops the
+    # container before the new code serves traffic.
+    command: ["sh", "-c", "npx prisma migrate deploy && exec npm run start"]
+    expose:
+      - "3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Liveness only: any HTTP answer counts. /api/health answers 503 while
+      # the worker heartbeat is missing, which must not mark web unhealthy.
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  worker:
+    <<: *app
+    command: ["npm", "run", "worker"]
+    # Lets in-flight DM jobs finish on redeploy (worker.close() on SIGTERM).
+    stop_grace_period: 60s
+    depends_on:
+      # Waits for web, so it never runs against a schema not yet migrated.
+      web:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  cron:
+    <<: *app
+    command: ["sh", "scripts/cron.sh"]
+    # Only calls web over HTTP with CRON_SECRET (from .env); needs no DB/Redis.
+    environment:
+      CRON_BASE_URL: http://web:3000
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
