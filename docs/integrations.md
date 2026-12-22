@@ -1,10 +1,13 @@
-# Read-only API and MCP
+# API and MCP
 
 Workspace owners and admins can create keys at **API & MCP** (`/integrations`).
 The UI offers 30, 60 or 90 days (default: 30). The API accepts whole days from
 1 to 90. Existing keys are never extended. Copy the token at creation; only its
 SHA-256 hash is stored. Revocation takes effect on subsequent authenticated requests.
 Use HTTPS and never put a token in a URL, source control, screenshots or prompts.
+Keys are read-only (`campaigns:read`) unless **Allow creating campaigns** is
+ticked at creation, which adds `campaigns:write`. A key's scopes never change
+afterwards; to add or remove write access, revoke it and create a new one.
 Keys belong to the workspace, not their creator, and remain valid until expiry,
 revocation or workspace deletion. Review keys when team members leave.
 
@@ -33,7 +36,7 @@ In Claude, use **No authentication** plus this custom request header **only if
 your client offers request headers**. Clients requiring OAuth are not supported.
 Never switch to public access to work around a client limitation.
 
-Tools (all read-only; scope `campaigns:read`):
+Read tools (scope `campaigns:read`):
 
 - `list_campaigns`: up to 100 compact campaign summaries, newest first.
 - `get_campaign` with `{ "id": "..." }`: settings, ordered `trackedLinks`, and
@@ -42,9 +45,24 @@ Tools (all read-only; scope `campaigns:read`):
 - `get_campaign_stats` with `{ "id": "..." }`: aggregate send outcomes and raw
   link requests. These are **not** unique recipients or CRM conversions.
 
+Write tool (scope `campaigns:write`; hidden from keys without it):
+
+- `create_campaign`: creates a campaign with the same fields and limits as the
+  dashboard form. Required: `name`, `dmMessage`, one post trigger (`postId`,
+  `matchAnyPost` or `pendingNextReel`) and either `keywords` or `matchAnyWord`.
+  Optional: `trackedDestinationUrl`, `secondaryDestinationUrl`, button labels,
+  opening DM, follow prompt, follow-up and public replies. `instagramAccountId`
+  defaults to the most recently connected account.
+
+  The campaign is **always created paused**, and `isActive` is not an accepted
+  argument. Nothing is sent until an owner or admin activates it in the
+  dashboard. There is no tool to list Instagram posts, so a single-post campaign
+  needs the media id from elsewhere; otherwise use `matchAnyPost` or
+  `pendingNextReel`.
+
 Example safe verification: ask your client to list campaigns, then read one
-campaign's destination URLs without changing anything. There are no mutation,
-activation, publish, account-token or messaging tools in this contribution.
+campaign's destination URLs without changing anything. There are no tools to
+activate, edit, delete or publish campaigns, read account tokens or send messages.
 
 ## REST
 

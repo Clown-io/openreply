@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   keys: { findUnique: vi.fn(), update: vi.fn(), create: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
-  campaigns: { findFirst: vi.fn(), findMany: vi.fn() },
+  campaigns: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
+  workspaces: { findUnique: vi.fn() }, accounts: { findFirst: vi.fn() },
   context: vi.fn(), eval: vi.fn(),
 }));
-vi.mock("@/lib/db/client", () => ({ prisma: { serviceKey: state.keys, automation: state.campaigns } }));
+vi.mock("@/lib/db/client", () => ({ prisma: { serviceKey: state.keys, automation: state.campaigns, workspace: state.workspaces, instagramAccount: state.accounts } }));
 vi.mock("@/lib/workspace-access", () => ({ getCurrentWorkspaceContext: state.context, canManageWorkspace: (role: string) => ["OWNER", "ADMIN"].includes(role) }));
 vi.mock("ioredis", () => ({ default: class { status = "ready"; eval = state.eval; listenerCount() { return 1; } } }));
 
@@ -34,6 +35,9 @@ beforeEach(() => {
   state.keys.updateMany.mockResolvedValue({ count: 1 });
   state.context.mockResolvedValue({ workspaceId: "workspace", role: "ADMIN" });
   state.eval.mockReset().mockResolvedValue(1);
+  state.workspaces.findUnique.mockResolvedValue({ id: "workspace" });
+  state.accounts.findFirst.mockResolvedValue({ id: "account" });
+  state.campaigns.create.mockImplementation(async ({ data }) => ({ id: "created", createdAt: new Date(0), ...data }));
 });
 
 describe("service authentication", () => {
@@ -94,7 +98,11 @@ describe("key management", () => {
     expect((await createKey(request({}))).status).toBe(403);
     expect((await revokeKey(new Request("https://example.test/api/integrations/keys?id=key"))).status).toBe(403);
   });
-  it("rejects write scopes and foreign Origins", async () => {
+  it("creates a write key only when the write scope is requested", async () => {
+    expect((await createKey(request({ name: "Writer", scopes: ["campaigns:read", "campaigns:write"] }))).status).toBe(201);
+    expect(state.keys.create.mock.calls[0][0].data.scopes).toEqual(["campaigns:read", "campaigns:write"]);
+  });
+  it("rejects unknown scopes and foreign Origins", async () => {
     expect((await createKey(request({ name: "Reader", scopes: ["drafts:write"] }))).status).toBe(400);
     expect((await createKey(request({}, { origin: "https://evil.test" }))).status).toBe(403);
     expect(state.keys.create).not.toHaveBeenCalled();
@@ -158,5 +166,50 @@ describe("request boundaries", () => {
     await expect(readJson(request({ padding: "x".repeat(65536) }))).rejects.toMatchObject({ status: 413 });
     await expect(readJson(request({}, { "content-type": "text/plain" }))).rejects.toMatchObject({ status: 415 });
     await expect(readJson(new Request("https://example.test", { method: "POST", headers: { "content-type": "application/json" }, body: "{" }))).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("create_campaign", () => {
+  const writer = { ...context, scopes: ["campaigns:read", "campaigns:write"] };
+  const campaign = { name: "Guide", dmMessage: "Here it is", matchAnyPost: true, keywords: ["LINK"], trackedDestinationUrl: "https://example.test/guide" };
+  it("is hidden from and refused to read-only keys", async () => {
+    expect(listTools(context).map(tool => tool.name)).not.toContain("create_campaign");
+    await expect(callTool(context, "create_campaign", campaign)).rejects.toMatchObject({ status: 403 });
+    expect(state.campaigns.create).not.toHaveBeenCalled();
+  });
+  it("is advertised to write keys as a non-read-only tool", () => {
+    const tool = listTools(writer).find(tool => tool.name === "create_campaign");
+    expect(tool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: false });
+    expect(tool?.inputSchema).toMatchObject({ required: ["name", "dmMessage"], additionalProperties: false });
+    expect(JSON.stringify(tool?.inputSchema)).not.toContain("isActive");
+    expect(listTools({ ...context, scopes: ["campaigns:write"] }).map(tool => tool.name)).toEqual(["create_campaign"]);
+  });
+  it("creates a paused campaign in the key's own workspace", async () => {
+    const result = await callTool(writer, "create_campaign", campaign);
+    expect(result).toMatchObject({ id: "created", name: "Guide", isActive: false, instagramAccountId: "account" });
+    const { data } = state.campaigns.create.mock.calls[0][0];
+    expect(data).toMatchObject({ workspaceId: "workspace", instagramAccountId: "account", isActive: false, keywords: ["LINK"], matchAnyPost: true, postId: null });
+    expect(data.trackedLinks.create).toMatchObject([{ workspaceId: "workspace", destinationUrl: "https://example.test/guide", position: 0 }]);
+    expect(state.accounts.findFirst.mock.calls[0][0].where).toEqual({ workspaceId: "workspace" });
+  });
+  it("never lets the caller activate a campaign or pick another workspace", async () => {
+    for (const extra of [{ isActive: true }, { workspaceId: "other" }]) {
+      await expect(callTool(writer, "create_campaign", { ...campaign, ...extra })).rejects.toMatchObject({ status: 400 });
+    }
+    expect(state.campaigns.create).not.toHaveBeenCalled();
+  });
+  it("explains invalid input and rejects accounts outside the workspace", async () => {
+    await expect(callTool(writer, "create_campaign", { name: "Guide", dmMessage: "Hi" })).rejects.toThrow(/postId: Choose which post.*keywords: Add at least one keyword/);
+    state.accounts.findFirst.mockResolvedValue(null);
+    await expect(callTool(writer, "create_campaign", { ...campaign, instagramAccountId: "foreign" })).rejects.toThrow("Connect Instagram before creating campaigns");
+    expect(state.accounts.findFirst.mock.calls[0][0].where).toEqual({ id: "foreign", workspaceId: "workspace" });
+    expect(state.campaigns.create).not.toHaveBeenCalled();
+  });
+  it("returns the result through the MCP endpoint and describes write access", async () => {
+    state.keys.findUnique.mockResolvedValue({ ...key, scopes: writer.scopes });
+    const created = await (await mcp(request({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "create_campaign", arguments: campaign } }))).json();
+    expect(JSON.parse(created.result.content[0].text)).toMatchObject({ id: "created", isActive: false });
+    const init = await (await mcp(request({ jsonrpc: "2.0", id: 6, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } } }))).json();
+    expect(init.result.instructions).toContain("create_campaign adds a paused campaign");
   });
 });
