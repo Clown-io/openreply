@@ -23,6 +23,7 @@ import { callTool, listTools } from "../lib/integrations/mcp";
 import { GET as listKeys, POST as createKey, DELETE as revokeKey } from "../app/api/integrations/keys/route";
 import { POST as mcp } from "../app/api/mcp/route";
 import { GET as rest } from "../app/api/v1/campaigns/route";
+import { PUT as uploadFile } from "../app/api/v1/campaigns/file/route";
 
 const token = `orp_${"a".repeat(43)}`;
 const key = { id: "key", workspaceId: "workspace", scopes: ["campaigns:read"], expiresAt: new Date("2099-01-01"), revokedAt: null };
@@ -317,5 +318,47 @@ describe("list_posts", () => {
   it("reports an Instagram failure without leaking its detail", async () => {
     state.posts.mockRejectedValue(new Error("token abc123 expired"));
     await expect(callTool(reader, "list_posts", {})).rejects.toThrow("Instagram posts could not be loaded");
+  });
+});
+
+describe("REST file upload", () => {
+  const upload = (name: string, bytes: number, extra: Record<string, string> = {}, id = "campaign") => {
+    const body = new FormData();
+    body.append("file", new File([new Uint8Array(bytes).fill(7)], name));
+    return new Request(`https://example.test/api/v1/campaigns/file?id=${id}`, { method: "PUT", headers: { authorization: `Bearer ${token}`, ...extra }, body });
+  };
+  beforeEach(() => {
+    state.keys.findUnique.mockResolvedValue({ ...key, scopes: ["campaigns:read", "campaigns:write"] });
+    state.campaigns.findFirst.mockResolvedValue({ id: "campaign", isActive: false });
+    state.files.upsert.mockImplementation(async ({ create }) => ({ filename: create.filename, size: create.size, contentType: create.contentType }));
+  });
+  it("stores a file sent from disk on a paused campaign of the key's workspace", async () => {
+    const response = await uploadFile(upload("My Guide.pdf", 4));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect((await response.json()).data).toEqual({ campaignId: "campaign", filename: "My Guide.pdf", size: 4, contentType: "application/pdf" });
+    expect(state.campaigns.findFirst.mock.calls[0][0].where).toEqual({ id: "campaign", workspaceId: "workspace" });
+    const { create } = state.files.upsert.mock.calls[0][0];
+    expect(create).toMatchObject({ workspaceId: "workspace", automationId: "campaign" });
+    expect([...create.data]).toEqual([7, 7, 7, 7]);
+  });
+  it("requires a key, and the write scope", async () => {
+    const anonymous = new Request("https://example.test/api/v1/campaigns/file?id=campaign", { method: "PUT", body: new FormData() });
+    expect((await uploadFile(anonymous)).status).toBe(401);
+    state.keys.findUnique.mockResolvedValue(key);
+    expect((await uploadFile(upload("guide.pdf", 4))).status).toBe(403);
+    expect(state.files.upsert).not.toHaveBeenCalled();
+  });
+  it("refuses foreign and active campaigns, bad types, oversized files and foreign Origins", async () => {
+    state.campaigns.findFirst.mockResolvedValueOnce(null);
+    expect((await uploadFile(upload("guide.pdf", 4, {}, "foreign"))).status).toBe(404);
+    state.campaigns.findFirst.mockResolvedValueOnce({ id: "campaign", isActive: true });
+    expect((await uploadFile(upload("guide.pdf", 4))).status).toBe(409);
+    expect((await uploadFile(upload("setup.exe", 4))).status).toBe(400);
+    expect((await uploadFile(upload("guide.pdf", 4 * 1024 * 1024 + 1))).status).toBe(413);
+    expect((await uploadFile(upload("guide.pdf", 4, { origin: "https://evil.test" }))).status).toBe(403);
+    const json = new Request("https://example.test/api/v1/campaigns/file?id=campaign", { method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });
+    expect((await uploadFile(json)).status).toBe(415);
+    expect(state.files.upsert).not.toHaveBeenCalled();
   });
 });

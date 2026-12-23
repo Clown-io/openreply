@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { campaignFieldsSchema, createCampaign } from "@/lib/campaigns/create";
 import { downloadCampaignFile, FileFetchError } from "@/lib/campaigns/fetch-file";
-import { CAMPAIGN_FILE_PROBLEMS, storeCampaignFile } from "@/lib/campaigns/store-file";
-import { prisma } from "@/lib/db/client";
+import { attachCampaignFile } from "./campaign-file";
 import { getCampaign, getCampaignStats, listCampaigns } from "./campaigns";
 import { listPosts, MAX_LISTED_POSTS } from "./posts";
 import { requireScope, type ServiceContext, type ServiceScope } from "./auth";
@@ -32,7 +31,7 @@ const tools: { name: string; description: string; inputSchema: unknown; scope: S
     description: "Create a new comment-to-DM campaign. It is always created paused and sends nothing until a person activates it in the dashboard. Set one post trigger (postId, matchAnyPost or pendingNextReel) and either keywords or matchAnyWord. Calling it twice creates two campaigns.",
     inputSchema: z.toJSONSchema(createSchema, { io: "input" }) },
   { name: "attach_campaign_file", scope: "campaigns:write", annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
-    description: "Attach the file that an email-capture campaign emails to people who reply with their address. The server downloads it from a public https link (max 4 MB; PDF, EPUB, Office documents, TXT, CSV, images, MP3 or ZIP) and replaces any file already attached. Works only while the campaign is paused.",
+    description: "Attach the file that an email-capture campaign emails to people who reply with their address. The server downloads it from a public https link (max 4 MB; PDF, EPUB, Office documents, TXT, CSV, images, MP3 or ZIP) and replaces any file already attached. Works only while the campaign is paused. For a file on your own disk there is no link to give: upload it instead with an HTTP PUT of multipart form data (field 'file') to /api/v1/campaigns/file?id=<campaign id> on this server, with the same Authorization header, e.g. curl -X PUT -H \"Authorization: Bearer <key>\" -F \"file=@guide.pdf\" \"https://<this host>/api/v1/campaigns/file?id=<campaign id>\".",
     inputSchema: z.toJSONSchema(attachSchema, { io: "input" }) },
 ];
 
@@ -69,16 +68,10 @@ export async function callTool(context: ServiceContext, name: string, args: unkn
   if (name === "attach_campaign_file") {
     const input = attachSchema.safeParse(args);
     if (!input.success) throw new ApiError("id, url and filename are required");
-    const campaign = await prisma.automation.findFirst({ where: { id: input.data.id, workspaceId: context.workspaceId }, select: { id: true, isActive: true } });
-    if (!campaign) throw new ApiError("Campaign not found", 404);
-    // A key cannot change what a live campaign sends, only prepare a paused one.
-    if (campaign.isActive) throw new ApiError("The campaign is active. Pause it in the dashboard before changing its file.", 409);
-    let data: Uint8Array;
-    try { data = await downloadCampaignFile(input.data.url); }
-    catch (error) { throw new ApiError(error instanceof FileFetchError ? error.message : "The file could not be downloaded from that link"); }
-    const stored = await storeCampaignFile({ workspaceId: context.workspaceId, automationId: campaign.id, filename: input.data.filename, data });
-    if (!stored.ok) throw new ApiError(CAMPAIGN_FILE_PROBLEMS[stored.problem]);
-    return { campaignId: campaign.id, filename: stored.file.filename, size: stored.file.size, contentType: stored.file.contentType };
+    return attachCampaignFile(context, input.data.id, input.data.filename, async () => {
+      try { return await downloadCampaignFile(input.data.url); }
+      catch (error) { throw new ApiError(error instanceof FileFetchError ? error.message : "The file could not be downloaded from that link"); }
+    });
   }
   const input = z.object({ id: z.string().min(1).max(100) }).strict().safeParse(args);
   if (!input.success) throw new ApiError("Campaign id required");

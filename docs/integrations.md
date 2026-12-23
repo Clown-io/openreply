@@ -83,6 +83,10 @@ Write tools (scope `campaigns:write`; hidden from keys without it):
   paused**, so a key cannot change what a live campaign sends. Links to private,
   loopback or link-local addresses are refused, including after a redirect.
 
+To attach a file that is on the caller's own disk, upload it over REST instead;
+see [Uploading a file](#uploading-a-file). An MCP tool call cannot carry the
+file itself.
+
 Example safe verification: ask your client to list campaigns, then read one
 campaign's destination URLs without changing anything. There are no tools to
 activate, edit, delete or publish campaigns, read account tokens or send messages.
@@ -107,6 +111,21 @@ Admin key management uses session authentication at `/api/integrations/keys`:
 GET lists metadata (never hashes/tokens), POST creates a key, DELETE with `?id=`
 revokes it. A supplied Origin must match `NEXTAUTH_URL` (or the request origin).
 JSON request bodies are bounded to 64 KiB including streamed/chunked requests.
+
+### Uploading a file
+
+The one REST route that writes. It sets the file an email-capture campaign
+emails out, from a file on the caller's disk:
+
+```sh
+curl -X PUT -H "Authorization: Bearer <service-key>" -F "file=@guide.pdf" \
+  "https://YOUR-DOMAIN/api/v1/campaigns/file?id=<campaign-id>"
+```
+
+It takes multipart form data with a `file` field and needs `campaigns:write`.
+The rules match `attach_campaign_file`: 4 MB, the type is taken from the
+filename's extension, it replaces any file already attached, and the campaign
+must be paused (409 otherwise). An oversized file returns 413.
 
 ## Verification
 
