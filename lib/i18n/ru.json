@@ -104,7 +104,7 @@
   "Could not update connection.": "Не удалось обновить подключение.",
   "Create Campaign": "Создать кампанию",
   "Create a profile in Zernio, then refresh this page.": "Создайте профиль в Zernio и обновите эту страницу.",
-  "Create a read-only workspace key for {days} days? Anyone with this key can read your campaigns.": "Создать ключ рабочего пространства только для чтения на {days} дн.? Любой, у кого есть этот ключ, сможет читать ваши кампании.",
+  "Create a workspace key for {days} days with the access selected? Anyone with this key can use it.": "Создать ключ рабочего пространства на {days} дн. с выбранным доступом? Им сможет воспользоваться любой, у кого есть этот ключ.",
   "Create key for {days} days": "Создать ключ на {days} дн.",
   "Create your first comment-to-DM campaign to turn a post or reel into a measurable conversation flow.": "Создайте первую кампанию «комментарий → директ», чтобы превратить пост или Reels в измеримую воронку.",
   "Created": "Создана",
@@ -390,7 +390,6 @@
   "Workspace": "Рабочее пространство",
   "Workspace invitation": "Приглашение в рабочее пространство",
   "Workspace-scoped keys, read-only unless you allow creating campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.": "Ключи ограничены рабочим пространством и работают только для чтения, если вы не разрешили создавать кампании. Ни один ключ не может включать, изменять или удалять кампании или отправлять сообщения. Управлять ключами могут только администраторы и владельцы.",
-  "Create a workspace key for {days} days? Anyone with this key can read your campaigns and create new paused ones.": "Создать ключ рабочего пространства на {days} дн.? Любой, у кого есть этот ключ, сможет читать ваши кампании и создавать новые кампании на паузе.",
   "Allow creating campaigns": "Разрешить создание кампаний",
   "New campaigns are created paused. Someone must activate them in the dashboard before any message is sent.": "Новые кампании создаются на паузе. Сообщения не отправляются, пока кто-нибудь не включит кампанию в панели управления.",
   "Keys that allow creating campaigns also get the create_campaign tool.": "Ключи, которым разрешено создавать кампании, также получают инструмент create_campaign.",
@@ -495,5 +494,12 @@
   "+ Attach A File": "+ Прикрепить файл",
   "Up to 4 MB. The file is uploaded when you save the campaign.": "До 4 МБ. Файл загружается при сохранении кампании.",
   "DM after the email is sent (e.g. Sent! Check your inbox 📬)": "Сообщение после отправки письма (например: Отправили! Проверьте почту 📬)",
-  "Only email people who asked for it, and say in your DM what you will send.": "Пишите только тем, кто сам об этом попросил, и укажите в сообщении, что именно вы пришлёте."
+  "Only email people who asked for it, and say in your DM what you will send.": "Пишите только тем, кто сам об этом попросил, и укажите в сообщении, что именно вы пришлёте.",
+  "Avg watch": "Среднее время",
+  "Watch time": "Время просмотра",
+  "Reels only: average time watched per play.": "Только Reels: среднее время просмотра за одно воспроизведение.",
+  "Reels only: total time watched, replays included.": "Только Reels: общее время просмотра, включая повторы.",
+  "Watch time is reported for reels only and can be up to 48 hours behind.": "Время просмотра доступно только для Reels и может запаздывать до 48 часов.",
+  "Allow reading post insights": "Разрешить чтение статистики публикаций",
+  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "Просмотры, охват, вовлечённость и время просмотра Reels для ваших последних публикаций в Instagram."
 }

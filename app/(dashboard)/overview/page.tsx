@@ -23,6 +23,23 @@ function formatNumber(n: number | null, locale: Locale): string {
   return n.toLocaleString(locale);
 }
 
+// Watch time, in the largest unit that keeps it readable: "8.4s", "12.5m", "3.2h".
+function formatDuration(seconds: number | null, locale: Locale): string {
+  if (seconds === null) return "—";
+  const [value, unit] =
+    seconds < 60
+      ? [seconds, "second"]
+      : seconds < 3600
+        ? [seconds / 60, "minute"]
+        : [seconds / 3600, "hour"];
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit,
+    unitDisplay: "narrow",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
 function formatDate(iso: string, locale: Locale): string {
   const d = new Date(iso);
   return d.toLocaleDateString(locale, { month: "short", day: "numeric" });
@@ -195,14 +212,20 @@ export default function OverviewPage() {
         {posts.length === 0 ? (
           <p className="text-sm text-muted py-8 text-center">{t("No posts found")}</p>
         ) : (
-          // Eight metric columns can't compress into a phone; let the table keep
-          // its natural width and scroll inside the panel instead.
+          <>
+          <p className="text-xs text-muted mb-3">
+            {t("Watch time is reported for reels only and can be up to 48 hours behind.")}
+          </p>
+          {/* Ten metric columns can't compress into a phone; let the table keep
+              its natural width and scroll inside the panel instead. */}
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-zinc-500 border-b border-border">
                   <th className="py-2 pr-4 font-medium">{t("Post")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Views")}</th>
+                  <th className="py-2 px-3 font-medium text-right" title={t("Reels only: average time watched per play.")}>{t("Avg watch")}</th>
+                  <th className="py-2 px-3 font-medium text-right" title={t("Reels only: total time watched, replays included.")}>{t("Watch time")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Reach")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Likes")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Comments")}</th>
@@ -237,6 +260,12 @@ export default function OverviewPage() {
                       {formatNumber(p.views, locale)}
                     </td>
                     <td className="py-3 px-3 text-right text-muted">
+                      {formatDuration(p.avgWatchSeconds, locale)}
+                    </td>
+                    <td className="py-3 px-3 text-right text-muted">
+                      {formatDuration(p.totalWatchSeconds, locale)}
+                    </td>
+                    <td className="py-3 px-3 text-right text-muted">
                       {formatNumber(p.reach, locale)}
                     </td>
                     <td className="py-3 px-3 text-right text-muted">
@@ -259,6 +288,7 @@ export default function OverviewPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

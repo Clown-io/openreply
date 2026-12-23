@@ -139,6 +139,10 @@ export interface InstagramMediaInsights {
   saved?: number;
   shares?: number;
   total_interactions?: number;
+  /** Reels only, in milliseconds. */
+  ig_reels_avg_watch_time?: number;
+  /** Reels only, in milliseconds, replays included. */
+  ig_reels_video_view_total_time?: number;
 }
 
 interface TokenResponse {

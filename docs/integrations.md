@@ -6,7 +6,8 @@ The UI offers 30, 60 or 90 days (default: 30). The API accepts whole days from
 SHA-256 hash is stored. Revocation takes effect on subsequent authenticated requests.
 Use HTTPS and never put a token in a URL, source control, screenshots or prompts.
 Keys are read-only (`campaigns:read`) unless **Allow creating campaigns** is
-ticked at creation, which adds `campaigns:write`. A key's scopes never change
+ticked at creation, which adds `campaigns:write`. **Allow reading post
+insights** adds `insights:read`. A key's scopes never change
 afterwards; to add or remove write access, revoke it and create a new one.
 Keys belong to the workspace, not their creator, and remain valid until expiry,
 revocation or workspace deletion. Review keys when team members leave.
@@ -47,7 +48,17 @@ Read tools (scope `campaigns:read`):
 - `get_campaign_stats` with `{ "id": "..." }`: aggregate send outcomes and raw
   link requests. These are **not** unique recipients or CRM conversions.
 
-Write tool (scope `campaigns:write`; hidden from keys without it):
+Insights tool (scope `insights:read`; hidden from keys without it):
+
+- `list_posts` with optional `{ "instagramAccountId": "...", "limit": 10 }`: the
+  account's most recent posts and reels, newest first, up to 25. Each has `id`,
+  `caption`, `permalink`, `mediaType`, `timestamp`, `likes`, `comments`, `views`,
+  `reach`, `saved`, `shares`, and for reels `avgWatchSeconds` and
+  `totalWatchSeconds`. A metric Instagram did not report is `null`, not 0.
+  Insights can be up to 48 hours behind, and a listing is reused for five
+  minutes. The `id` is what `create_campaign` takes as `postId`.
+
+Write tools (scope `campaigns:write`; hidden from keys without it):
 
 - `create_campaign`: creates a campaign with the same fields and limits as the
   dashboard form. Required: `name`, `dmMessage`, one post trigger (`postId`,
@@ -59,9 +70,8 @@ Write tool (scope `campaigns:write`; hidden from keys without it):
 
   The campaign is **always created paused**, and `isActive` is not an accepted
   argument. Nothing is sent until an owner or admin activates it in the
-  dashboard. There is no tool to list Instagram posts, so a single-post campaign
-  needs the media id from elsewhere; otherwise use `matchAnyPost` or
-  `pendingNextReel`.
+  dashboard. For a single-post campaign, take the media id from `list_posts`
+  (needs `insights:read`); otherwise use `matchAnyPost` or `pendingNextReel`.
 
 - `attach_campaign_file` with `{ "id": "...", "url": "https://...", "filename": "guide.pdf" }`:
   sets the file an email-capture campaign emails out. The server downloads it

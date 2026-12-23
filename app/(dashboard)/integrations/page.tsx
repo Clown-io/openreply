@@ -11,6 +11,7 @@ export default function IntegrationsPage() {
   const [name, setName] = useState("");
   const [days, setDays] = useState(30);
   const [canWrite, setCanWrite] = useState(false);
+  const [canReadInsights, setCanReadInsights] = useState(false);
   const [token, setToken] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,14 +26,12 @@ export default function IntegrationsPage() {
   useEffect(() => { void Promise.resolve().then(load).catch(e => setNotice(e.message)); }, []);
 
   async function create() {
-    if (!window.confirm(canWrite
-      ? t("Create a workspace key for {days} days? Anyone with this key can read your campaigns and create new paused ones.", { days })
-      : t("Create a read-only workspace key for {days} days? Anyone with this key can read your campaigns.", { days }))) return;
+    if (!window.confirm(t("Create a workspace key for {days} days with the access selected? Anyone with this key can use it.", { days }))) return;
     setBusy(true); setToken(""); setNotice("");
     try {
       const response = await fetch("/api/integrations/keys", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, days, scopes: canWrite ? ["campaigns:read", "campaigns:write"] : ["campaigns:read"] }),
+        body: JSON.stringify({ name, days, scopes: ["campaigns:read", ...(canWrite ? ["campaigns:write"] : []), ...(canReadInsights ? ["insights:read"] : [])] }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -66,6 +65,8 @@ export default function IntegrationsPage() {
       <p className="text-sm text-muted">{t("Applies only to new keys. Existing expiration dates do not change.")}</p>
       <label className="flex items-center gap-2"><input type="checkbox" disabled={busy} checked={canWrite} onChange={e => setCanWrite(e.target.checked)} />{t("Allow creating campaigns")}</label>
       <p className="text-sm text-muted">{t("New campaigns are created paused. Someone must activate them in the dashboard before any message is sent.")}</p>
+      <label className="flex items-center gap-2"><input type="checkbox" disabled={busy} checked={canReadInsights} onChange={e => setCanReadInsights(e.target.checked)} />{t("Allow reading post insights")}</label>
+      <p className="text-sm text-muted">{t("Views, reach, engagement and reel watch time of your recent Instagram posts.")}</p>
       <button disabled={busy || !name.trim()} onClick={create} className="rounded bg-accent px-4 py-2 text-white disabled:opacity-50">{t("Create key for {days} days", { days })}</button>
       {token && <div role="status" className="space-y-2">
         <p>{t("Shown once. Store securely; never put keys in URLs, screenshots or GitHub.")}</p>

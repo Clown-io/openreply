@@ -4,16 +4,19 @@ const state = vi.hoisted(() => ({
   keys: { findUnique: vi.fn(), update: vi.fn(), create: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
   campaigns: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
   workspaces: { findUnique: vi.fn() }, accounts: { findFirst: vi.fn() },
-  files: { upsert: vi.fn() }, download: vi.fn(),
+  files: { upsert: vi.fn() }, download: vi.fn(), posts: vi.fn(),
   context: vi.fn(), eval: vi.fn(),
 }));
 vi.mock("@/lib/db/client", () => ({ prisma: { serviceKey: state.keys, automation: state.campaigns, workspace: state.workspaces, instagramAccount: state.accounts, campaignFile: state.files } }));
 vi.mock("@/lib/workspace-access", () => ({ getCurrentWorkspaceContext: state.context, canManageWorkspace: (role: string) => ["OWNER", "ADMIN"].includes(role) }));
 vi.mock("@/lib/campaigns/fetch-file", async (original) => ({ ...(await original<typeof import("../lib/campaigns/fetch-file")>()), downloadCampaignFile: state.download }));
+vi.mock("@/lib/instagram/provider", () => ({ createInstagramContext: async () => ({ provider: "META" }) }));
+vi.mock("@/lib/instagram/post-insights", () => ({ getPostsWithInsights: state.posts }));
 vi.mock("ioredis", () => ({ default: class { status = "ready"; eval = state.eval; listenerCount() { return 1; } } }));
 
 import { authenticateService, hashServiceToken, newServiceToken } from "../lib/integrations/auth";
 import { checkOrigin, readJson } from "../lib/integrations/http";
+import { clearPostsCache } from "../lib/integrations/posts";
 import { checkDownloadUrl, FileFetchError, isBlockedAddress } from "../lib/campaigns/fetch-file";
 import { getCampaign } from "../lib/integrations/campaigns";
 import { callTool, listTools } from "../lib/integrations/mcp";
@@ -271,5 +274,48 @@ describe("file download guard", () => {
     expect(checkDownloadUrl("/cdn/guide.pdf", base).href).toBe("https://example.com/cdn/guide.pdf");
     expect(() => checkDownloadUrl("http://example.com/guide.pdf", base)).toThrow(FileFetchError);
     expect(() => checkDownloadUrl("https://10.0.0.8/guide.pdf", base)).toThrow(FileFetchError);
+  });
+});
+
+describe("list_posts", () => {
+  const reader = { ...context, scopes: ["campaigns:read", "insights:read"] };
+  const post = (id: string) => ({ id, caption: id, permalink: null, thumbnailUrl: "https://cdn.example.test/signed", mediaType: "REELS", timestamp: "2026-12-01T00:00:00Z",
+    views: 100, reach: 80, likes: 5, comments: 2, saved: null, shares: 1, avgWatchSeconds: 8.4, totalWatchSeconds: 840 });
+  beforeEach(() => {
+    clearPostsCache();
+    state.accounts.findFirst.mockResolvedValue({ id: "account", username: "brand" });
+    state.posts.mockResolvedValue({ insightsAvailable: true, posts: ["a", "b", "c"].map(post) });
+  });
+  it("is hidden from and refused to keys without the insights scope", async () => {
+    expect(listTools(context).map(tool => tool.name)).not.toContain("list_posts");
+    expect(listTools(reader).map(tool => tool.name)).toContain("list_posts");
+    await expect(callTool(context, "list_posts", {})).rejects.toMatchObject({ status: 403 });
+    expect(state.posts).not.toHaveBeenCalled();
+  });
+  it("returns recent posts with watch time for the key's own workspace", async () => {
+    const result = await callTool(reader, "list_posts", { limit: 2 }) as { account: unknown; insightsAvailable: boolean; posts: Record<string, unknown>[] };
+    expect(result.account).toEqual({ id: "account", username: "brand" });
+    expect(result.insightsAvailable).toBe(true);
+    expect(result.posts.map(p => p.id)).toEqual(["a", "b"]);
+    expect(result.posts[0]).toMatchObject({ views: 100, saved: null, avgWatchSeconds: 8.4, totalWatchSeconds: 840 });
+    expect(JSON.stringify(result)).not.toContain("signed");
+    expect(state.accounts.findFirst.mock.calls[0][0].where).toEqual({ workspaceId: "workspace" });
+  });
+  it("only looks up a named account inside the workspace", async () => {
+    state.accounts.findFirst.mockResolvedValue(null);
+    await expect(callTool(reader, "list_posts", { instagramAccountId: "foreign" })).rejects.toMatchObject({ status: 404 });
+    expect(state.accounts.findFirst.mock.calls[0][0].where).toEqual({ id: "foreign", workspaceId: "workspace" });
+    expect(state.posts).not.toHaveBeenCalled();
+  });
+  it("reuses a listing instead of asking Instagram again, and bounds the limit", async () => {
+    await callTool(reader, "list_posts", {});
+    await callTool(reader, "list_posts", { limit: 1 });
+    expect(state.posts).toHaveBeenCalledTimes(1);
+    expect(state.posts.mock.calls[0][1]).toBe(25);
+    await expect(callTool(reader, "list_posts", { limit: 26 })).rejects.toMatchObject({ status: 400 });
+  });
+  it("reports an Instagram failure without leaking its detail", async () => {
+    state.posts.mockRejectedValue(new Error("token abc123 expired"));
+    await expect(callTool(reader, "list_posts", {})).rejects.toThrow("Instagram posts could not be loaded");
   });
 });

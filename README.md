@@ -46,13 +46,14 @@ OpenReply is built around Meta's official Instagram private replies. It does not
 - Two link buttons. Send up to two tappable link buttons in one DM, each a separate tracked link with its own click stats.
 - Follow gate. Optionally require a follow before you hand over the link. The DM asks the commenter to follow and tap a button; on tap, OpenReply checks Meta's `is_user_follow_business` flag and only sends the link once they follow, re-prompting until then. It fails open (sends the link anyway) when Instagram does not return follow status, so a real follower is never trapped.
 - Email capture with a file. Ask for an email address in the DM; when the person replies with it, OpenReply saves it under Leads (with CSV export) and emails them your message with an uploaded file attached. See [email capture](docs/email-capture.md).
+- Reel watch time. The Overview shows average and total watch time per reel next to views and reach.
 - Personalization. Use `{username}` in your message to greet the commenter by name.
 - Per-account rate limiting. Stays under Meta's documented cap of 750 private replies per hour, and queues the overflow instead of dropping it.
 - Multiple Instagram accounts. Connect several professional accounts under one workspace, each with its own limits.
 - Workspaces and roles. Owner, admin, and member roles with invite links, useful if you run this for clients.
 - Campaign templates. Start from a preset instead of a blank form.
 - English, Traditional Chinese, Brazilian Portuguese, Russian and Spanish interface, with a saved language preference. See [interface languages](docs/localization.md).
-- API and MCP for campaign settings, destination links and aggregate stats, with workspace-scoped revocable keys (30/60/90 days). Keys are read-only by default; a key can opt in to creating paused campaigns over MCP. See [integrations](docs/integrations.md).
+- API and MCP for campaign settings, destination links and aggregate stats, with workspace-scoped revocable keys (30/60/90 days). Keys are read-only by default; a key can opt in to reading post insights (including reel watch time) and to creating paused campaigns over MCP. See [integrations](docs/integrations.md).
 - Inbox. Read your Instagram DM conversations and reply from the dashboard, inside Meta's 24-hour messaging window. Conversations are cached, so repeat visits load quickly.
 - DM logs. Every send, skip, and failure is logged with a reason.
 - Self-comment filtering. Your own comments never trigger a reply, since Meta rejects DMing yourself anyway.

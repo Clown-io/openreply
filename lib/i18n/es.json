@@ -104,7 +104,7 @@
   "Could not update connection.": "No se ha podido actualizar la conexión.",
   "Create Campaign": "Crear campaña",
   "Create a profile in Zernio, then refresh this page.": "Crea un perfil en Zernio y luego recarga esta página.",
-  "Create a read-only workspace key for {days} days? Anyone with this key can read your campaigns.": "¿Crear una clave de solo lectura del espacio de trabajo para {days} días? Cualquiera que tenga esta clave podrá leer tus campañas.",
+  "Create a workspace key for {days} days with the access selected? Anyone with this key can use it.": "¿Crear una clave del espacio de trabajo para {days} días con el acceso seleccionado? Cualquiera que tenga esta clave podrá usarla.",
   "Create key for {days} days": "Crear clave para {days} días",
   "Create your first comment-to-DM campaign to turn a post or reel into a measurable conversation flow.": "Crea tu primera campaña comentario→DM para convertir una publicación o reel en un flujo de conversación medible.",
   "Created": "Creada",
@@ -390,7 +390,6 @@
   "Workspace": "Espacio de trabajo",
   "Workspace invitation": "Invitación al espacio de trabajo",
   "Workspace-scoped keys, read-only unless you allow creating campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.": "Claves limitadas al espacio de trabajo, de solo lectura salvo que permitas crear campañas. Ninguna clave puede activar, editar ni eliminar campañas ni enviar mensajes. Solo los administradores y propietarios pueden gestionar las claves.",
-  "Create a workspace key for {days} days? Anyone with this key can read your campaigns and create new paused ones.": "¿Crear una clave del espacio de trabajo para {days} días? Cualquiera que tenga esta clave podrá leer tus campañas y crear campañas nuevas en pausa.",
   "Allow creating campaigns": "Permitir crear campañas",
   "New campaigns are created paused. Someone must activate them in the dashboard before any message is sent.": "Las campañas nuevas se crean en pausa. Alguien debe activarlas en el panel antes de que se envíe ningún mensaje.",
   "Keys that allow creating campaigns also get the create_campaign tool.": "Las claves que permiten crear campañas también reciben la herramienta create_campaign.",
@@ -495,5 +494,12 @@
   "+ Attach A File": "+ Adjuntar un archivo",
   "Up to 4 MB. The file is uploaded when you save the campaign.": "Hasta 4 MB. El archivo se sube al guardar la campaña.",
   "DM after the email is sent (e.g. Sent! Check your inbox 📬)": "DM tras enviar el correo (p. ej., ¡Enviado! Revisa tu bandeja de entrada 📬)",
-  "Only email people who asked for it, and say in your DM what you will send.": "Envía correos solo a quienes lo pidieron y di en tu DM qué vas a enviar."
+  "Only email people who asked for it, and say in your DM what you will send.": "Envía correos solo a quienes lo pidieron y di en tu DM qué vas a enviar.",
+  "Avg watch": "Visualización media",
+  "Watch time": "Tiempo de visualización",
+  "Reels only: average time watched per play.": "Solo reels: tiempo medio visto por reproducción.",
+  "Reels only: total time watched, replays included.": "Solo reels: tiempo total visto, incluidas las repeticiones.",
+  "Watch time is reported for reels only and can be up to 48 hours behind.": "El tiempo de visualización solo se informa para reels y puede tener hasta 48 horas de retraso.",
+  "Allow reading post insights": "Permitir leer las estadísticas de publicaciones",
+  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "Visualizaciones, alcance, interacción y tiempo de visualización de los reels de tus publicaciones recientes de Instagram."
 }
