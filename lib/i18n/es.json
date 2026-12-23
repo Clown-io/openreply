@@ -104,7 +104,7 @@
   "Could not update connection.": "No se ha podido actualizar la conexión.",
   "Create Campaign": "Crear campaña",
   "Create a profile in Zernio, then refresh this page.": "Crea un perfil en Zernio y luego recarga esta página.",
-  "Create a workspace key for {days} days with the access selected? Anyone with this key can use it.": "¿Crear una clave del espacio de trabajo para {days} días con el acceso seleccionado? Cualquiera que tenga esta clave podrá usarla.",
+  "Create a workspace key for {days} days? Anyone with this key can read your campaigns and post insights and create paused campaigns.": "¿Crear una clave del espacio de trabajo para {days} días? Cualquiera que tenga esta clave podrá leer tus campañas y las estadísticas de publicaciones y crear campañas en pausa.",
   "Create key for {days} days": "Crear clave para {days} días",
   "Create your first comment-to-DM campaign to turn a post or reel into a measurable conversation flow.": "Crea tu primera campaña comentario→DM para convertir una publicación o reel en un flujo de conversación medible.",
   "Created": "Creada",
@@ -389,10 +389,8 @@
   "Worker health": "Estado del worker",
   "Workspace": "Espacio de trabajo",
   "Workspace invitation": "Invitación al espacio de trabajo",
-  "Workspace-scoped keys, read-only unless you allow creating campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.": "Claves limitadas al espacio de trabajo, de solo lectura salvo que permitas crear campañas. Ninguna clave puede activar, editar ni eliminar campañas ni enviar mensajes. Solo los administradores y propietarios pueden gestionar las claves.",
-  "Allow creating campaigns": "Permitir crear campañas",
+  "Workspace-scoped keys. A key can read your campaigns and post insights and create paused campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.": "Claves limitadas al espacio de trabajo. Una clave puede leer tus campañas y las estadísticas de publicaciones y crear campañas en pausa. Ninguna clave puede activar, editar ni eliminar campañas ni enviar mensajes. Solo los administradores y propietarios pueden gestionar las claves.",
   "New campaigns are created paused. Someone must activate them in the dashboard before any message is sent.": "Las campañas nuevas se crean en pausa. Alguien debe activarlas en el panel antes de que se envíe ningún mensaje.",
-  "Keys that allow creating campaigns also get the create_campaign tool.": "Las claves que permiten crear campañas también reciben la herramienta create_campaign.",
   "Write a message": "Escribe un mensaje",
   "Write a reply…  (Enter to send, Shift+Enter for a new line)": "Escribe una respuesta…  (Intro para enviar, Mayús+Intro para una línea nueva)",
   "You declined the permission prompt on Instagram. Start again and accept all requested permissions.": "Rechazaste la solicitud de permisos en Instagram. Vuelve a empezar y acepta todos los permisos solicitados.",
@@ -500,8 +498,7 @@
   "Reels only: average time watched per play.": "Solo reels: tiempo medio visto por reproducción.",
   "Reels only: total time watched, replays included.": "Solo reels: tiempo total visto, incluidas las repeticiones.",
   "Watch time and skip rate are reported for reels only and can be up to 48 hours behind.": "El tiempo de visualización y la tasa de salto solo se informan para reels y pueden tener hasta 48 horas de retraso.",
-  "Allow reading post insights": "Permitir leer las estadísticas de publicaciones",
-  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "Visualizaciones, alcance, interacción y tiempo de visualización de los reels de tus publicaciones recientes de Instagram.",
   "Skip rate": "Tasa de salto",
-  "Reels only: share of plays swiped away early. Lower is better.": "Solo reels: porcentaje de reproducciones que se saltaron pronto. Cuanto más bajo, mejor."
+  "Reels only: share of plays swiped away early. Lower is better.": "Solo reels: porcentaje de reproducciones que se saltaron pronto. Cuanto más bajo, mejor.",
+  "Keys created before this version keep the access shown on them. Create a new key to get everything.": "Las claves creadas antes de esta versión conservan el acceso que se muestra en ellas. Crea una clave nueva para tenerlo todo."
 }

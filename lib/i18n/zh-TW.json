@@ -304,12 +304,10 @@
   "Set": "請設定",
   "Settings": "設定",
   "API & MCP": "API 與 MCP",
-  "Create a workspace key for {days} days with the access selected? Anyone with this key can use it.": "建立有效期為 {days} 天、具備所選存取權限的工作區金鑰？持有此金鑰的人都能使用。",
+  "Create a workspace key for {days} days? Anyone with this key can read your campaigns and post insights and create paused campaigns.": "建立有效期為 {days} 天的工作區金鑰？持有此金鑰的人都能讀取您的行銷活動與貼文洞察報告，並建立已暫停的行銷活動。",
   "Revoke this key? Connected clients will lose access immediately.": "撤銷此金鑰？已連線的用戶端將立即失去存取權限。",
-  "Workspace-scoped keys, read-only unless you allow creating campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.": "金鑰僅能存取所屬工作區，除非您允許建立行銷活動，否則一律唯讀。任何金鑰都無法啟用、編輯或刪除行銷活動，也無法傳送訊息。只有管理員與擁有者能管理金鑰。",
-  "Allow creating campaigns": "允許建立行銷活動",
+  "Workspace-scoped keys. A key can read your campaigns and post insights and create paused campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.": "金鑰僅能存取所屬工作區。金鑰可讀取您的行銷活動與貼文洞察報告，並建立已暫停的行銷活動。任何金鑰都無法啟用、編輯或刪除行銷活動，也無法傳送訊息。只有管理員與擁有者能管理金鑰。",
   "New campaigns are created paused. Someone must activate them in the dashboard before any message is sent.": "新的行銷活動建立後為暫停狀態，必須有人在控制台啟用後才會傳送訊息。",
-  "Keys that allow creating campaigns also get the create_campaign tool.": "允許建立行銷活動的金鑰也會取得 create_campaign 工具。",
   "Key name": "金鑰名稱",
   "Key lifetime": "金鑰有效期",
   "{days} days": "{days} 天",
@@ -500,8 +498,7 @@
   "Reels only: average time watched per play.": "僅限 Reels：每次播放的平均觀看時間。",
   "Reels only: total time watched, replays included.": "僅限 Reels：總觀看時間，包含重播。",
   "Watch time and skip rate are reported for reels only and can be up to 48 hours behind.": "觀看時間與略過率僅提供 Reels 的數據，最多可能延遲 48 小時。",
-  "Allow reading post insights": "允許讀取貼文洞察報告",
-  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "您近期 Instagram 貼文的觀看次數、觸及人數、互動數，以及 Reels 觀看時間。",
   "Skip rate": "略過率",
-  "Reels only: share of plays swiped away early. Lower is better.": "僅限 Reels：一開始就被滑走的播放比例。越低越好。"
+  "Reels only: share of plays swiped away early. Lower is better.": "僅限 Reels：一開始就被滑走的播放比例。越低越好。",
+  "Keys created before this version keep the access shown on them. Create a new key to get everything.": "在此版本之前建立的金鑰會維持其上顯示的存取權限。請建立新金鑰以取得完整權限。"
 }

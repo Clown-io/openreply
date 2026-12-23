@@ -5,10 +5,11 @@ The UI offers 30, 60 or 90 days (default: 30). The API accepts whole days from
 1 to 90. Existing keys are never extended. Copy the token at creation; only its
 SHA-256 hash is stored. Revocation takes effect on subsequent authenticated requests.
 Use HTTPS and never put a token in a URL, source control, screenshots or prompts.
-Keys are read-only (`campaigns:read`) unless **Allow creating campaigns** is
-ticked at creation, which adds `campaigns:write`. **Allow reading post
-insights** adds `insights:read`. A key's scopes never change
-afterwards; to add or remove write access, revoke it and create a new one.
+Every key created in the UI has all three scopes: `campaigns:read`,
+`insights:read` and `campaigns:write`. The key list shows each key's scopes. A
+key's scopes never change afterwards, so a key created before a scope existed
+does not gain it; revoke it and create a new one. The key-creation API still
+accepts a narrower `scopes` list if you want a read-only key.
 Keys belong to the workspace, not their creator, and remain valid until expiry,
 revocation or workspace deletion. Review keys when team members leave.
 

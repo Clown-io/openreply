@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SERVICE_SCOPES } from "@/lib/integrations/scopes";
 import { useI18n } from "@/lib/i18n/provider";
 
 type Key = { id: string; name: string; scopes: string[]; expiresAt: string; revokedAt: string | null };
@@ -10,8 +11,6 @@ export default function IntegrationsPage() {
   const [keys, setKeys] = useState<Key[]>([]);
   const [name, setName] = useState("");
   const [days, setDays] = useState(30);
-  const [canWrite, setCanWrite] = useState(false);
-  const [canReadInsights, setCanReadInsights] = useState(false);
   const [token, setToken] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,12 +25,12 @@ export default function IntegrationsPage() {
   useEffect(() => { void Promise.resolve().then(load).catch(e => setNotice(e.message)); }, []);
 
   async function create() {
-    if (!window.confirm(t("Create a workspace key for {days} days with the access selected? Anyone with this key can use it.", { days }))) return;
+    if (!window.confirm(t("Create a workspace key for {days} days? Anyone with this key can read your campaigns and post insights and create paused campaigns.", { days }))) return;
     setBusy(true); setToken(""); setNotice("");
     try {
       const response = await fetch("/api/integrations/keys", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, days, scopes: ["campaigns:read", ...(canWrite ? ["campaigns:write"] : []), ...(canReadInsights ? ["insights:read"] : [])] }),
+        body: JSON.stringify({ name, days, scopes: SERVICE_SCOPES }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -55,7 +54,7 @@ export default function IntegrationsPage() {
 
   return <div className="mx-auto max-w-4xl space-y-6 p-6">
     <h1 className="text-2xl font-semibold">{t("API & MCP")}</h1>
-    <p className="text-muted">{t("Workspace-scoped keys, read-only unless you allow creating campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.")}</p>
+    <p className="text-muted">{t("Workspace-scoped keys. A key can read your campaigns and post insights and create paused campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.")}</p>
     {notice && <p role="status">{notice}</p>}
     <section className="space-y-3 rounded border border-border p-4">
       <label className="block">{t("Key name")}<input maxLength={100} disabled={busy} className="w-full rounded border border-border p-2" value={name} onChange={e => setName(e.target.value)} /></label>
@@ -63,10 +62,7 @@ export default function IntegrationsPage() {
         {[30, 60, 90].map(value => <option key={value} value={value}>{t("{days} days", { days: value })}</option>)}
       </select></label>
       <p className="text-sm text-muted">{t("Applies only to new keys. Existing expiration dates do not change.")}</p>
-      <label className="flex items-center gap-2"><input type="checkbox" disabled={busy} checked={canWrite} onChange={e => setCanWrite(e.target.checked)} />{t("Allow creating campaigns")}</label>
       <p className="text-sm text-muted">{t("New campaigns are created paused. Someone must activate them in the dashboard before any message is sent.")}</p>
-      <label className="flex items-center gap-2"><input type="checkbox" disabled={busy} checked={canReadInsights} onChange={e => setCanReadInsights(e.target.checked)} />{t("Allow reading post insights")}</label>
-      <p className="text-sm text-muted">{t("Views, reach, engagement and reel watch time of your recent Instagram posts.")}</p>
       <button disabled={busy || !name.trim()} onClick={create} className="rounded bg-accent px-4 py-2 text-white disabled:opacity-50">{t("Create key for {days} days", { days })}</button>
       {token && <div role="status" className="space-y-2">
         <p>{t("Shown once. Store securely; never put keys in URLs, screenshots or GitHub.")}</p>
@@ -85,7 +81,7 @@ export default function IntegrationsPage() {
       <p>MCP: <code>/api/mcp</code> · REST: <code>/api/v1/campaigns</code></p>
       <p>{t("Streamable HTTP with an Authorization: Bearer header. This server does not provide OAuth; use a client that supports custom headers.")}</p>
       <p>{t("Campaign lists are limited to 100. Use get_campaign for complete settings and destination links; clicks are raw requests, not unique recipients.")}</p>
-      <p>{t("Keys that allow creating campaigns also get the create_campaign tool.")}</p>
+      <p>{t("Keys created before this version keep the access shown on them. Create a new key to get everything.")}</p>
     </section>
   </div>;
 }

@@ -104,7 +104,7 @@
   "Could not update connection.": "Não foi possível atualizar a conexão.",
   "Create Campaign": "Criar campanha",
   "Create a profile in Zernio, then refresh this page.": "Crie um perfil no Zernio e depois atualize esta página.",
-  "Create a workspace key for {days} days with the access selected? Anyone with this key can use it.": "Criar uma chave do espaço de trabalho por {days} dias com o acesso selecionado? Qualquer pessoa com esta chave poderá usá-la.",
+  "Create a workspace key for {days} days? Anyone with this key can read your campaigns and post insights and create paused campaigns.": "Criar uma chave do espaço de trabalho por {days} dias? Qualquer pessoa com esta chave poderá ler suas campanhas e as métricas das publicações e criar campanhas pausadas.",
   "Create key for {days} days": "Criar chave por {days} dias",
   "Create your first comment-to-DM campaign to turn a post or reel into a measurable conversation flow.": "Crie sua primeira campanha comentário→DM para transformar uma publicação ou reel em um fluxo de conversa mensurável.",
   "Created": "Criada em",
@@ -389,10 +389,8 @@
   "Worker health": "Saúde do worker",
   "Workspace": "Espaço de trabalho",
   "Workspace invitation": "Convite para o espaço de trabalho",
-  "Workspace-scoped keys, read-only unless you allow creating campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.": "Chaves restritas ao espaço de trabalho, somente leitura a menos que você permita criar campanhas. Nenhuma chave pode ativar, editar ou excluir campanhas nem enviar mensagens. Somente administradores e proprietários podem gerenciar as chaves.",
-  "Allow creating campaigns": "Permitir criar campanhas",
+  "Workspace-scoped keys. A key can read your campaigns and post insights and create paused campaigns. No key can activate, edit or delete campaigns or send messages. Only admins and owners can manage keys.": "Chaves restritas ao espaço de trabalho. Uma chave pode ler suas campanhas e as métricas das publicações e criar campanhas pausadas. Nenhuma chave pode ativar, editar ou excluir campanhas nem enviar mensagens. Somente administradores e proprietários podem gerenciar as chaves.",
   "New campaigns are created paused. Someone must activate them in the dashboard before any message is sent.": "As novas campanhas são criadas pausadas. Alguém precisa ativá-las no painel antes que qualquer mensagem seja enviada.",
-  "Keys that allow creating campaigns also get the create_campaign tool.": "As chaves que permitem criar campanhas também recebem a ferramenta create_campaign.",
   "Write a message": "Escreva uma mensagem",
   "Write a reply…  (Enter to send, Shift+Enter for a new line)": "Escreva uma resposta…  (Enter para enviar, Shift+Enter para nova linha)",
   "You declined the permission prompt on Instagram. Start again and accept all requested permissions.": "Você recusou a solicitação de permissão no Instagram. Comece novamente e aceite todas as permissões solicitadas.",
@@ -500,8 +498,7 @@
   "Reels only: average time watched per play.": "Somente Reels: tempo médio assistido por reprodução.",
   "Reels only: total time watched, replays included.": "Somente Reels: tempo total assistido, incluindo repetições.",
   "Watch time and skip rate are reported for reels only and can be up to 48 hours behind.": "O tempo de exibição e a taxa de pulos são informados apenas para Reels e podem ter até 48 horas de atraso.",
-  "Allow reading post insights": "Permitir ler as métricas das publicações",
-  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "Visualizações, alcance, engajamento e tempo de exibição dos Reels das suas publicações recentes do Instagram.",
   "Skip rate": "Taxa de pulos",
-  "Reels only: share of plays swiped away early. Lower is better.": "Somente Reels: parcela das reproduções puladas logo no início. Quanto menor, melhor."
+  "Reels only: share of plays swiped away early. Lower is better.": "Somente Reels: parcela das reproduções puladas logo no início. Quanto menor, melhor.",
+  "Keys created before this version keep the access shown on them. Create a new key to get everything.": "As chaves criadas antes desta versão mantêm o acesso exibido nelas. Crie uma nova chave para ter tudo."
 }
