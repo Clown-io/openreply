@@ -37,7 +37,7 @@ export async function listPosts(context: ServiceContext, { instagramAccountId, l
     cache.set(account.id, cached);
   }
   return { ...cached.listing, posts: cached.listing.posts.slice(0, limit),
-    note: "Newest first. avgWatchSeconds and totalWatchSeconds are reels only; null means Instagram did not report the metric. Insights can be up to 48 hours behind." };
+    note: "Newest first. avgWatchSeconds, totalWatchSeconds and skipRatePercent (share of plays swiped away early; lower is better) are reels only; null means Instagram did not report the metric. Insights can be up to 48 hours behind." };
 }
 
 export function clearPostsCache() { cache.clear(); }

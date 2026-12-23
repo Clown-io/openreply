@@ -280,7 +280,7 @@ describe("file download guard", () => {
 describe("list_posts", () => {
   const reader = { ...context, scopes: ["campaigns:read", "insights:read"] };
   const post = (id: string) => ({ id, caption: id, permalink: null, thumbnailUrl: "https://cdn.example.test/signed", mediaType: "REELS", timestamp: "2026-12-01T00:00:00Z",
-    views: 100, reach: 80, likes: 5, comments: 2, saved: null, shares: 1, avgWatchSeconds: 8.4, totalWatchSeconds: 840 });
+    views: 100, reach: 80, likes: 5, comments: 2, saved: null, shares: 1, avgWatchSeconds: 8.4, totalWatchSeconds: 840, skipRatePercent: 42.4 });
   beforeEach(() => {
     clearPostsCache();
     state.accounts.findFirst.mockResolvedValue({ id: "account", username: "brand" });
@@ -297,7 +297,7 @@ describe("list_posts", () => {
     expect(result.account).toEqual({ id: "account", username: "brand" });
     expect(result.insightsAvailable).toBe(true);
     expect(result.posts.map(p => p.id)).toEqual(["a", "b"]);
-    expect(result.posts[0]).toMatchObject({ views: 100, saved: null, avgWatchSeconds: 8.4, totalWatchSeconds: 840 });
+    expect(result.posts[0]).toMatchObject({ views: 100, saved: null, avgWatchSeconds: 8.4, totalWatchSeconds: 840, skipRatePercent: 42.4 });
     expect(JSON.stringify(result)).not.toContain("signed");
     expect(state.accounts.findFirst.mock.calls[0][0].where).toEqual({ workspaceId: "workspace" });
   });

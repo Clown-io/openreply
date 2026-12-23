@@ -499,7 +499,9 @@
   "Watch time": "Tiempo de visualización",
   "Reels only: average time watched per play.": "Solo reels: tiempo medio visto por reproducción.",
   "Reels only: total time watched, replays included.": "Solo reels: tiempo total visto, incluidas las repeticiones.",
-  "Watch time is reported for reels only and can be up to 48 hours behind.": "El tiempo de visualización solo se informa para reels y puede tener hasta 48 horas de retraso.",
+  "Watch time and skip rate are reported for reels only and can be up to 48 hours behind.": "El tiempo de visualización y la tasa de salto solo se informan para reels y pueden tener hasta 48 horas de retraso.",
   "Allow reading post insights": "Permitir leer las estadísticas de publicaciones",
-  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "Visualizaciones, alcance, interacción y tiempo de visualización de los reels de tus publicaciones recientes de Instagram."
+  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "Visualizaciones, alcance, interacción y tiempo de visualización de los reels de tus publicaciones recientes de Instagram.",
+  "Skip rate": "Tasa de salto",
+  "Reels only: share of plays swiped away early. Lower is better.": "Solo reels: porcentaje de reproducciones que se saltaron pronto. Cuanto más bajo, mejor."
 }

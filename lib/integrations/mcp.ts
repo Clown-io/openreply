@@ -26,7 +26,7 @@ const tools: { name: string; description: string; inputSchema: unknown; scope: S
   { name: "get_campaign", scope: "campaigns:read", annotations: readOnly, description: "Read campaign settings and ordered destination links. Missing links are null, not invented.", inputSchema: idSchema },
   { name: "get_campaign_stats", scope: "campaigns:read", annotations: readOnly, description: "Read aggregate send outcomes and raw link requests, not recipient conversions.", inputSchema: idSchema },
   { name: "list_posts", scope: "insights:read", annotations: { ...readOnly, openWorldHint: true },
-    description: "List the account's most recent Instagram posts and reels, newest first, with views, reach, likes, comments, saves, shares and, for reels, average and total watch time in seconds. Use a post's id as postId in create_campaign.",
+    description: "List the account's most recent Instagram posts and reels, newest first, with views, reach, likes, comments, saves, shares and, for reels, average and total watch time in seconds and skip rate. Use a post's id as postId in create_campaign.",
     inputSchema: z.toJSONSchema(postsSchema, { io: "input" }) },
   { name: "create_campaign", scope: "campaigns:write", annotations: { ...readOnly, readOnlyHint: false, idempotentHint: false },
     description: "Create a new comment-to-DM campaign. It is always created paused and sends nothing until a person activates it in the dashboard. Set one post trigger (postId, matchAnyPost or pendingNextReel) and either keywords or matchAnyWord. Calling it twice creates two campaigns.",

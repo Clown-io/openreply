@@ -499,7 +499,9 @@
   "Watch time": "Время просмотра",
   "Reels only: average time watched per play.": "Только Reels: среднее время просмотра за одно воспроизведение.",
   "Reels only: total time watched, replays included.": "Только Reels: общее время просмотра, включая повторы.",
-  "Watch time is reported for reels only and can be up to 48 hours behind.": "Время просмотра доступно только для Reels и может запаздывать до 48 часов.",
+  "Watch time and skip rate are reported for reels only and can be up to 48 hours behind.": "Время просмотра и доля пропусков доступны только для Reels и могут запаздывать до 48 часов.",
   "Allow reading post insights": "Разрешить чтение статистики публикаций",
-  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "Просмотры, охват, вовлечённость и время просмотра Reels для ваших последних публикаций в Instagram."
+  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "Просмотры, охват, вовлечённость и время просмотра Reels для ваших последних публикаций в Instagram.",
+  "Skip rate": "Доля пропусков",
+  "Reels only: share of plays swiped away early. Lower is better.": "Только Reels: доля воспроизведений, которые пролистнули в самом начале. Чем меньше, тем лучше."
 }

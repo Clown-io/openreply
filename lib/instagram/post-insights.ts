@@ -20,12 +20,17 @@ function isVideoLike(media: InstagramMedia): boolean {
   return media.media_product_type === "REELS" || media.media_type === "VIDEO";
 }
 
+// Added by Meta in December 2025, so older API versions and some reels do not
+// have it. Asked for first, and dropped before the watch-time metrics are.
+const REEL_SKIP_METRICS = ["reels_skip_rate"];
+
 /**
- * Insight metrics for one post, with watch time for reels.
+ * Insight metrics for one post, with watch time and skip rate for reels.
  *
- * Instagram marks the watch-time metrics as in development and refuses them
- * for some reels. When that happens the request is repeated without them, so
- * a reel never loses its views and reach over a metric it cannot report. A
+ * Instagram refuses the whole request when one metric is not available for a
+ * reel, and the reel-only metrics are the ones it refuses. So the request is
+ * repeated with fewer of them, skip rate going first, until it is accepted: a
+ * reel never loses its views and reach over a metric it cannot report. A
  * missing insights permission is not retried; it is thrown to the caller.
  */
 export async function getPostInsights(
@@ -33,18 +38,23 @@ export async function getPostInsights(
   media: InstagramMedia
 ): Promise<InstagramMediaInsights> {
   const metrics = isVideoLike(media) ? ["views", ...BASE_METRICS] : BASE_METRICS;
-  const wantsWatchTime =
+  const isMetaReel =
     context.provider === "META" && media.media_product_type === "REELS";
 
-  if (wantsWatchTime) {
-    try {
-      return await getMediaInsights({
-        context,
-        mediaId: media.id,
-        metrics: [...metrics, ...REEL_WATCH_METRICS],
-      });
-    } catch (error) {
-      if (error instanceof PermissionError) throw error;
+  if (isMetaReel) {
+    for (const extra of [
+      [...REEL_WATCH_METRICS, ...REEL_SKIP_METRICS],
+      REEL_WATCH_METRICS,
+    ]) {
+      try {
+        return await getMediaInsights({
+          context,
+          mediaId: media.id,
+          metrics: [...metrics, ...extra],
+        });
+      } catch (error) {
+        if (error instanceof PermissionError) throw error;
+      }
     }
   }
   return getMediaInsights({ context, mediaId: media.id, metrics });
@@ -56,6 +66,16 @@ export async function getPostInsights(
  */
 export function watchSeconds(milliseconds: number | undefined): number | null {
   return typeof milliseconds === "number" ? milliseconds / 1000 : null;
+}
+
+/**
+ * Skip rate as a percentage, or null when the metric is missing. Meta does not
+ * document whether it reports a fraction (0.42) or a percentage (42), so a
+ * value of 1 or less is read as a fraction.
+ */
+export function skipRatePercent(value: number | undefined): number | null {
+  if (typeof value !== "number") return null;
+  return Math.round((value <= 1 ? value * 100 : value) * 10) / 10;
 }
 
 export interface PostWithInsights {
@@ -75,6 +95,8 @@ export interface PostWithInsights {
   avgWatchSeconds: number | null;
   /** Reels only: seconds watched in total, replays included. */
   totalWatchSeconds: number | null;
+  /** Reels only: percentage of plays swiped away early. */
+  skipRatePercent: number | null;
 }
 
 // How many insight requests to run at once.
@@ -151,6 +173,7 @@ export async function getPostsWithInsights(
       shares: ins?.shares ?? null,
       avgWatchSeconds: watchSeconds(ins?.ig_reels_avg_watch_time),
       totalWatchSeconds: watchSeconds(ins?.ig_reels_video_view_total_time),
+      skipRatePercent: skipRatePercent(ins?.reels_skip_rate),
     };
   });
 

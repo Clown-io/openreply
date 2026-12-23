@@ -214,18 +214,19 @@ export default function OverviewPage() {
         ) : (
           <>
           <p className="text-xs text-muted mb-3">
-            {t("Watch time is reported for reels only and can be up to 48 hours behind.")}
+            {t("Watch time and skip rate are reported for reels only and can be up to 48 hours behind.")}
           </p>
-          {/* Ten metric columns can't compress into a phone; let the table keep
+          {/* Eleven metric columns can't compress into a phone; let the table keep
               its natural width and scroll inside the panel instead. */}
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <table className="w-full min-w-[900px] text-sm">
+            <table className="w-full min-w-[980px] text-sm">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-zinc-500 border-b border-border">
                   <th className="py-2 pr-4 font-medium">{t("Post")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Views")}</th>
                   <th className="py-2 px-3 font-medium text-right" title={t("Reels only: average time watched per play.")}>{t("Avg watch")}</th>
                   <th className="py-2 px-3 font-medium text-right" title={t("Reels only: total time watched, replays included.")}>{t("Watch time")}</th>
+                  <th className="py-2 px-3 font-medium text-right" title={t("Reels only: share of plays swiped away early. Lower is better.")}>{t("Skip rate")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Reach")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Likes")}</th>
                   <th className="py-2 px-3 font-medium text-right">{t("Comments")}</th>
@@ -264,6 +265,11 @@ export default function OverviewPage() {
                     </td>
                     <td className="py-3 px-3 text-right text-muted">
                       {formatDuration(p.totalWatchSeconds, locale)}
+                    </td>
+                    <td className="py-3 px-3 text-right text-muted">
+                      {p.skipRatePercent === null
+                        ? "—"
+                        : new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(p.skipRatePercent / 100)}
                     </td>
                     <td className="py-3 px-3 text-right text-muted">
                       {formatNumber(p.reach, locale)}

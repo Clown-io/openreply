@@ -499,7 +499,9 @@
   "Watch time": "觀看時間",
   "Reels only: average time watched per play.": "僅限 Reels：每次播放的平均觀看時間。",
   "Reels only: total time watched, replays included.": "僅限 Reels：總觀看時間，包含重播。",
-  "Watch time is reported for reels only and can be up to 48 hours behind.": "觀看時間僅提供 Reels 的數據，最多可能延遲 48 小時。",
+  "Watch time and skip rate are reported for reels only and can be up to 48 hours behind.": "觀看時間與略過率僅提供 Reels 的數據，最多可能延遲 48 小時。",
   "Allow reading post insights": "允許讀取貼文洞察報告",
-  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "您近期 Instagram 貼文的觀看次數、觸及人數、互動數，以及 Reels 觀看時間。"
+  "Views, reach, engagement and reel watch time of your recent Instagram posts.": "您近期 Instagram 貼文的觀看次數、觸及人數、互動數，以及 Reels 觀看時間。",
+  "Skip rate": "略過率",
+  "Reels only: share of plays swiped away early. Lower is better.": "僅限 Reels：一開始就被滑走的播放比例。越低越好。"
 }

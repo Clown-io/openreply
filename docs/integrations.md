@@ -53,8 +53,8 @@ Insights tool (scope `insights:read`; hidden from keys without it):
 - `list_posts` with optional `{ "instagramAccountId": "...", "limit": 10 }`: the
   account's most recent posts and reels, newest first, up to 25. Each has `id`,
   `caption`, `permalink`, `mediaType`, `timestamp`, `likes`, `comments`, `views`,
-  `reach`, `saved`, `shares`, and for reels `avgWatchSeconds` and
-  `totalWatchSeconds`. A metric Instagram did not report is `null`, not 0.
+  `reach`, `saved`, `shares`, and for reels `avgWatchSeconds`,
+  `totalWatchSeconds` and `skipRatePercent`. A metric Instagram did not report is `null`, not 0.
   Insights can be up to 48 hours behind, and a listing is reused for five
   minutes. The `id` is what `create_campaign` takes as `postId`.
 

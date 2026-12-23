@@ -143,6 +143,8 @@ export interface InstagramMediaInsights {
   ig_reels_avg_watch_time?: number;
   /** Reels only, in milliseconds, replays included. */
   ig_reels_video_view_total_time?: number;
+  /** Reels only: share of plays swiped away early. */
+  reels_skip_rate?: number;
 }
 
 interface TokenResponse {
