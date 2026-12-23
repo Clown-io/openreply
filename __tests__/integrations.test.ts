@@ -4,14 +4,17 @@ const state = vi.hoisted(() => ({
   keys: { findUnique: vi.fn(), update: vi.fn(), create: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
   campaigns: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
   workspaces: { findUnique: vi.fn() }, accounts: { findFirst: vi.fn() },
+  files: { upsert: vi.fn() }, download: vi.fn(),
   context: vi.fn(), eval: vi.fn(),
 }));
-vi.mock("@/lib/db/client", () => ({ prisma: { serviceKey: state.keys, automation: state.campaigns, workspace: state.workspaces, instagramAccount: state.accounts } }));
+vi.mock("@/lib/db/client", () => ({ prisma: { serviceKey: state.keys, automation: state.campaigns, workspace: state.workspaces, instagramAccount: state.accounts, campaignFile: state.files } }));
 vi.mock("@/lib/workspace-access", () => ({ getCurrentWorkspaceContext: state.context, canManageWorkspace: (role: string) => ["OWNER", "ADMIN"].includes(role) }));
+vi.mock("@/lib/campaigns/fetch-file", async (original) => ({ ...(await original<typeof import("../lib/campaigns/fetch-file")>()), downloadCampaignFile: state.download }));
 vi.mock("ioredis", () => ({ default: class { status = "ready"; eval = state.eval; listenerCount() { return 1; } } }));
 
 import { authenticateService, hashServiceToken, newServiceToken } from "../lib/integrations/auth";
 import { checkOrigin, readJson } from "../lib/integrations/http";
+import { checkDownloadUrl, FileFetchError, isBlockedAddress } from "../lib/campaigns/fetch-file";
 import { getCampaign } from "../lib/integrations/campaigns";
 import { callTool, listTools } from "../lib/integrations/mcp";
 import { GET as listKeys, POST as createKey, DELETE as revokeKey } from "../app/api/integrations/keys/route";
@@ -182,7 +185,7 @@ describe("create_campaign", () => {
     expect(tool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: false });
     expect(tool?.inputSchema).toMatchObject({ required: ["name", "dmMessage"], additionalProperties: false });
     expect(JSON.stringify(tool?.inputSchema)).not.toContain("isActive");
-    expect(listTools({ ...context, scopes: ["campaigns:write"] }).map(tool => tool.name)).toEqual(["create_campaign"]);
+    expect(listTools({ ...context, scopes: ["campaigns:write"] }).map(tool => tool.name)).toEqual(["create_campaign", "attach_campaign_file"]);
   });
   it("creates a paused campaign in the key's own workspace", async () => {
     const result = await callTool(writer, "create_campaign", campaign);
@@ -211,5 +214,62 @@ describe("create_campaign", () => {
     expect(JSON.parse(created.result.content[0].text)).toMatchObject({ id: "created", isActive: false });
     const init = await (await mcp(request({ jsonrpc: "2.0", id: 6, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } } }))).json();
     expect(init.result.instructions).toContain("create_campaign adds a paused campaign");
+  });
+});
+
+describe("attach_campaign_file", () => {
+  const writer = { ...context, scopes: ["campaigns:read", "campaigns:write"] };
+  const args = { id: "campaign", url: "https://files.example.test/guide.pdf", filename: "guide.pdf" };
+  beforeEach(() => {
+    state.campaigns.findFirst.mockResolvedValue({ id: "campaign", isActive: false });
+    state.download.mockResolvedValue(new Uint8Array([1, 2, 3]));
+    state.files.upsert.mockImplementation(async ({ create }) => ({ filename: create.filename, size: create.size, contentType: create.contentType }));
+  });
+  it("is refused to read-only keys before anything is fetched", async () => {
+    await expect(callTool(context, "attach_campaign_file", args)).rejects.toMatchObject({ status: 403 });
+    expect(state.download).not.toHaveBeenCalled();
+  });
+  it("downloads the link and stores it on a paused campaign of the key's workspace", async () => {
+    expect(await callTool(writer, "attach_campaign_file", args)).toEqual({ campaignId: "campaign", filename: "guide.pdf", size: 3, contentType: "application/pdf" });
+    expect(state.campaigns.findFirst.mock.calls[0][0].where).toEqual({ id: "campaign", workspaceId: "workspace" });
+    expect(state.download).toHaveBeenCalledWith("https://files.example.test/guide.pdf");
+    const { where, create } = state.files.upsert.mock.calls[0][0];
+    expect(where).toEqual({ automationId: "campaign" });
+    expect(create).toMatchObject({ workspaceId: "workspace", automationId: "campaign", filename: "guide.pdf", size: 3 });
+    expect([...create.data]).toEqual([1, 2, 3]);
+  });
+  it("refuses foreign and active campaigns without fetching", async () => {
+    state.campaigns.findFirst.mockResolvedValueOnce(null);
+    await expect(callTool(writer, "attach_campaign_file", args)).rejects.toMatchObject({ status: 404 });
+    state.campaigns.findFirst.mockResolvedValueOnce({ id: "campaign", isActive: true });
+    await expect(callTool(writer, "attach_campaign_file", args)).rejects.toMatchObject({ status: 409 });
+    expect(state.download).not.toHaveBeenCalled();
+    expect(state.files.upsert).not.toHaveBeenCalled();
+  });
+  it("reports download problems and disallowed file types", async () => {
+    state.download.mockRejectedValueOnce(new FileFetchError("The file is larger than 4 MB"));
+    await expect(callTool(writer, "attach_campaign_file", args)).rejects.toThrow("The file is larger than 4 MB");
+    await expect(callTool(writer, "attach_campaign_file", { ...args, filename: "setup.exe" })).rejects.toThrow("This file type is not allowed");
+    await expect(callTool(writer, "attach_campaign_file", { id: "campaign" })).rejects.toMatchObject({ status: 400 });
+    expect(state.files.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("file download guard", () => {
+  it.each(["127.0.0.1", "10.1.2.3", "172.20.0.5", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "::", "fd00::1", "fe80::1", "::ffff:10.0.0.1", "::ffff:7f00:1", "not-an-ip"])("blocks %s", address => {
+    expect(isBlockedAddress(address)).toBe(true);
+  });
+  it.each(["8.8.8.8", "93.184.216.34", "172.32.0.1", "2606:4700:4700::1111", "::ffff:8.8.8.8"])("allows %s", address => {
+    expect(isBlockedAddress(address)).toBe(false);
+  });
+  it.each(["http://example.com/a.pdf", "ftp://example.com/a.pdf", "file:///etc/passwd", "https://user:pass@example.com/a.pdf", "https://example.com:8443/a.pdf", "https://127.0.0.1/a.pdf", "https://[::1]/a.pdf", "https://169.254.169.254/latest", "not a url"])("rejects the link %s", link => {
+    expect(() => checkDownloadUrl(link)).toThrow(FileFetchError);
+  });
+  it("accepts a public https link and vets redirect targets against the same rules", () => {
+    expect(checkDownloadUrl("https://example.com/files/guide.pdf").hostname).toBe("example.com");
+    const base = new URL("https://example.com/files/guide.pdf");
+    expect(checkDownloadUrl("/cdn/guide.pdf", base).href).toBe("https://example.com/cdn/guide.pdf");
+    expect(() => checkDownloadUrl("http://example.com/guide.pdf", base)).toThrow(FileFetchError);
+    expect(() => checkDownloadUrl("https://10.0.0.8/guide.pdf", base)).toThrow(FileFetchError);
   });
 });

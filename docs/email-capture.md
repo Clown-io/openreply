@@ -28,6 +28,10 @@ In the campaign builder, turn on **an email with a file** and fill in:
 - **DM after the email is sent**. Left blank: "Sent! Check your inbox (and the
   spam folder, just in case) 📬".
 
+An MCP client with a write key can set the same fields with `create_campaign`
+and attach the file from a download link with `attach_campaign_file`; see
+[integrations](integrations.md).
+
 Requirements:
 
 - Email must be configured: `EMAIL_SERVER` (SMTP) or `RESEND_API_KEY`, plus

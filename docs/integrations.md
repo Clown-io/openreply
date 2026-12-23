@@ -42,6 +42,8 @@ Read tools (scope `campaigns:read`):
 - `get_campaign` with `{ "id": "..." }`: settings, ordered `trackedLinks`, and
   `trackedDestinationUrl`, `secondaryDestinationUrl`, `secondaryButtonLabel`.
   Missing links are `[]` / `null`. Link order matches the existing DM worker.
+  Also the email capture settings and `emailFile` (`filename` and `size`, or
+  `null`); the file's contents are never returned.
 - `get_campaign_stats` with `{ "id": "..." }`: aggregate send outcomes and raw
   link requests. These are **not** unique recipients or CRM conversions.
 
@@ -52,8 +54,7 @@ Write tool (scope `campaigns:write`; hidden from keys without it):
   `matchAnyPost` or `pendingNextReel`) and either `keywords` or `matchAnyWord`.
   Optional: `trackedDestinationUrl`, `secondaryDestinationUrl`, button labels,
   opening DM, follow prompt, follow-up, public replies and email capture
-  (`emailCaptureEnabled`, `emailSubject`, `emailBody`, `emailConfirmMessage`;
-  the file itself is uploaded in the dashboard). `instagramAccountId`
+  (`emailCaptureEnabled`, `emailSubject`, `emailBody`, `emailConfirmMessage`). `instagramAccountId`
   defaults to the most recently connected account.
 
   The campaign is **always created paused**, and `isActive` is not an accepted
@@ -61,6 +62,15 @@ Write tool (scope `campaigns:write`; hidden from keys without it):
   dashboard. There is no tool to list Instagram posts, so a single-post campaign
   needs the media id from elsewhere; otherwise use `matchAnyPost` or
   `pendingNextReel`.
+
+- `attach_campaign_file` with `{ "id": "...", "url": "https://...", "filename": "guide.pdf" }`:
+  sets the file an email-capture campaign emails out. The server downloads it
+  from the link, so it must be a direct, public `https` download link on the
+  default port; a share or preview page does not work. Same limits as the
+  dashboard upload: 4 MB, and the type is taken from the filename's extension.
+  It replaces any file already attached and **only works while the campaign is
+  paused**, so a key cannot change what a live campaign sends. Links to private,
+  loopback or link-local addresses are refused, including after a redirect.
 
 Example safe verification: ask your client to list campaigns, then read one
 campaign's destination URLs without changing anything. There are no tools to

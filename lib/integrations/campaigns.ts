@@ -28,6 +28,8 @@ export async function getCampaign(context: ServiceContext, id: string) {
       followPromptButtonLabel: true, followUpEnabled: true, followUpMessage: true,
       followUpDelayMinutes: true, publicReplyEnabled: true, publicReplyMessage: true,
       publicReplyMessages: true,
+      emailCaptureEnabled: true, emailSubject: true, emailBody: true, emailConfirmMessage: true,
+      emailFile: { select: { filename: true, size: true } },
       trackedLinks: {
         where: { workspaceId: context.workspaceId }, orderBy: TRACKED_LINK_ORDER,
         select: { destinationUrl: true, label: true, position: true },

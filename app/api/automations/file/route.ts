@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentWorkspaceId } from "@/lib/auth";
 import { prisma } from "@/lib/db/client";
+import { MAX_CAMPAIGN_FILE_BYTES } from "@/lib/campaigns/files";
 import {
-  checkCampaignFile,
-  cleanCampaignFilename,
-  MAX_CAMPAIGN_FILE_BYTES,
-} from "@/lib/campaigns/files";
+  CAMPAIGN_FILE_PROBLEMS as PROBLEMS,
+  campaignFileDetails as metadata,
+  storeCampaignFile,
+} from "@/lib/campaigns/store-file";
 import {
   canManageWorkspace,
   getCurrentWorkspaceContext,
@@ -13,14 +14,6 @@ import {
 
 // The file a campaign emails to people who reply with their address.
 export const dynamic = "force-dynamic";
-
-const metadata = { filename: true, contentType: true, size: true, createdAt: true } as const;
-
-const PROBLEMS = {
-  empty: "The file is empty",
-  "too-large": "The file is larger than 4 MB",
-  type: "This file type is not allowed",
-} as const;
 
 function fail(error: string, status: number) {
   return NextResponse.json({ success: false, error }, { status });
@@ -102,26 +95,18 @@ export async function PUT(request: NextRequest) {
   }
   if (!(upload instanceof File)) return fail("No file was sent", 400);
 
-  const filename = cleanCampaignFilename(upload.name);
-  const checked = checkCampaignFile(filename, upload.size);
-  if (!checked.ok) {
-    return fail(PROBLEMS[checked.problem], checked.problem === "too-large" ? 413 : 400);
-  }
+  // Checked by size before the bytes are read into memory.
+  if (upload.size > MAX_CAMPAIGN_FILE_BYTES) return fail(PROBLEMS["too-large"], 413);
 
-  const fields = {
-    filename,
-    contentType: checked.contentType,
-    size: upload.size,
+  const stored = await storeCampaignFile({
+    workspaceId,
+    automationId,
+    filename: upload.name,
     data: new Uint8Array(await upload.arrayBuffer()),
-  };
-  const file = await prisma.campaignFile.upsert({
-    where: { automationId },
-    create: { ...fields, workspaceId, automationId },
-    update: { ...fields, createdAt: new Date() },
-    select: metadata,
   });
+  if (!stored.ok) return fail(PROBLEMS[stored.problem], 400);
 
-  return NextResponse.json({ success: true, data: file });
+  return NextResponse.json({ success: true, data: stored.file });
 }
 
 export async function DELETE(request: NextRequest) {
