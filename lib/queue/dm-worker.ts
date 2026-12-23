@@ -62,6 +62,7 @@ import {
 } from "@/lib/tracking/message";
 import { TRACKED_LINK_ORDER } from "@/lib/tracking/link-order";
 import { hashRecipientId } from "@/lib/tracking/server";
+import { captureLeadEmail } from "@/lib/leads/capture";
 
 import { ZernioApiError } from "@/lib/zernio/client";
 
@@ -1457,6 +1458,21 @@ async function processFollowUp(job: Job<ProcessFollowUpJob>): Promise<void> {
  */
 async function processMessage(job: Job<ProcessMessageJob>): Promise<void> {
   const { instagramAccountId, messageId, messageText, senderId } = job.data;
+
+  // A reply carrying an email address, from someone an email-capture campaign
+  // just messaged, is that campaign's answer and not a keyword trigger.
+  if (
+    await captureLeadEmail({
+      instagramAccountId,
+      accountScope: connectionScope(job.data),
+      messageId,
+      messageText,
+      senderId,
+      jobId: String(job.id),
+    })
+  ) {
+    return;
+  }
 
   const automations = await prisma.automation.findMany({
     where: {

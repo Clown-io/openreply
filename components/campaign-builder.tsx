@@ -20,6 +20,10 @@ import PostPicker from "@/components/post-picker";
 import CampaignPreview, { type PreviewTab } from "@/components/campaign-preview";
 import { readCache, writeCache } from "@/lib/client-cache";
 import {
+  CAMPAIGN_FILE_ACCEPT,
+  checkCampaignFile,
+} from "@/lib/campaigns/files";
+import {
   IMPORT_QUEUE_KEY,
   IMPORT_ACCOUNT_KEY,
   type ImportRow,
@@ -53,6 +57,10 @@ interface LoadedCampaign {
   publicReplyEnabled: boolean;
   publicReplyMessage: string | null;
   publicReplyMessages: string[];
+  emailCaptureEnabled?: boolean;
+  emailSubject?: string | null;
+  emailBody?: string | null;
+  emailConfirmMessage?: string | null;
   isActive: boolean;
   instagramAccountId: string;
   trackedLinks?: { destinationUrl: string; label?: string | null }[];
@@ -185,6 +193,17 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
   const [followUpMessage, setFollowUpMessage] = useState("");
   const [followUpDelayMinutes, setFollowUpDelayMinutes] = useState(0);
 
+  const [emailCaptureEnabled, setEmailCaptureEnabled] = useState(false);
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailBody, setEmailBody] = useState("");
+  const [emailConfirmMessage, setEmailConfirmMessage] = useState("");
+  // The file already stored for this campaign, a newly picked one that is
+  // uploaded on save, and whether the stored one should be removed on save.
+  const [storedFile, setStoredFile] = useState<{ filename: string; size: number } | null>(null);
+  const [pickedFile, setPickedFile] = useState<File | null>(null);
+  const [removeStoredFile, setRemoveStoredFile] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+
   const [previewTab, setPreviewTab] = useState<PreviewTab>("dm");
 
   // CSV import queue. When present, each save advances to the next row instead
@@ -293,9 +312,28 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
         setFollowUpEnabled(c.followUpEnabled ?? false);
         setFollowUpMessage(c.followUpMessage ?? "");
         setFollowUpDelayMinutes(c.followUpDelayMinutes ?? 0);
+        setEmailCaptureEnabled(c.emailCaptureEnabled ?? false);
+        setEmailSubject(c.emailSubject ?? "");
+        setEmailBody(c.emailBody ?? "");
+        setEmailConfirmMessage(c.emailConfirmMessage ?? "");
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
+  }, [mode, campaignId]);
+
+  // The file this campaign emails out, if one was uploaded earlier.
+  useEffect(() => {
+    if (mode !== "edit" || !campaignId) return;
+    let cancelled = false;
+    fetch(`/api/automations/file?id=${encodeURIComponent(campaignId)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((payload) => {
+        if (!cancelled && payload.success) setStoredFile(payload.data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [mode, campaignId]);
 
   // Track which posts on the selected account are already assigned to an
@@ -346,6 +384,8 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
     const link = row.trackedUrl ?? "";
     setTrackedDestinationUrl(link);
     setLinkOpen(Boolean(link));
+    setPickedFile(null);
+    setFileError(null);
     setError(null);
   }
 
@@ -382,6 +422,41 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
     setPostUrl(url ?? null);
     setPostThumb(thumb ?? null);
     setPostCaption(caption ?? "");
+  }
+
+  function pickFile(file: File | null) {
+    setFileError(null);
+    if (!file) return setPickedFile(null);
+    const checked = checkCampaignFile(file.name, file.size);
+    if (!checked.ok) {
+      setPickedFile(null);
+      return setFileError(
+        checked.problem === "too-large"
+          ? t("That file is larger than 4 MB.")
+          : checked.problem === "empty"
+            ? t("That file is empty.")
+            : t("That file type can't be attached. Use a PDF, document, image, MP3 or ZIP.")
+      );
+    }
+    setPickedFile(file);
+    setRemoveStoredFile(false);
+  }
+
+  // Apply the file change that goes with a save. Returns false when it failed;
+  // the campaign itself is already saved by then.
+  async function syncFile(id: string): Promise<boolean> {
+    try {
+      const url = `/api/automations/file?id=${encodeURIComponent(id)}`;
+      if (pickedFile) {
+        const body = new FormData();
+        body.append("file", pickedFile);
+        return (await fetch(url, { method: "PUT", body })).ok;
+      }
+      if (removeStoredFile) return (await fetch(url, { method: "DELETE" })).ok;
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function ensureLinkToken() {
@@ -433,6 +508,10 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
       followUpEnabled,
       followUpMessage: followUpEnabled ? followUpMessage.trim() : "",
       followUpDelayMinutes: followUpEnabled ? followUpDelayMinutes : 0,
+      emailCaptureEnabled,
+      emailSubject: emailCaptureEnabled ? emailSubject.trim() : "",
+      emailBody: emailCaptureEnabled ? emailBody.trim() : "",
+      emailConfirmMessage: emailCaptureEnabled ? emailConfirmMessage.trim() : "",
       isActive: activeValue,
     };
 
@@ -451,6 +530,17 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
             });
       const data = await res.json();
       if (data.success) {
+        const savedId = mode === "new" ? (data.data?.id as string | undefined) : campaignId;
+        if (savedId && (pickedFile || removeStoredFile)) {
+          if (await syncFile(savedId)) {
+            setPickedFile(null);
+            setRemoveStoredFile(false);
+          } else {
+            window.alert(
+              t("The campaign was saved, but the file could not be uploaded. Open the campaign and add the file again.")
+            );
+          }
+        }
         // The post we just assigned is now in use. Reflect it immediately so
         // the picker flags it on the next imported row — the fetch that builds
         // this map doesn't re-run while the builder stays mounted through the
@@ -987,6 +1077,83 @@ export default function CampaignBuilder({ mode, campaignId }: CampaignBuilderPro
                     ? t("Sent {minutes} min after they tap through.", { minutes: followUpDelayMinutes })
                     : t("Sent right after they tap through.")}
                   {" {username}"} {t("personalizes it. Max 24 hours, to stay inside Instagram's messaging window.")}
+                </p>
+              </div>
+            )}
+          </div>
+          <div className="mt-3 rounded-lg border border-border p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-foreground">
+                {t("an email with a file")}
+              </span>
+              <Toggle
+                on={emailCaptureEnabled}
+                onToggle={() => setEmailCaptureEnabled(!emailCaptureEnabled)}
+              />
+            </div>
+            {emailCaptureEnabled && (
+              <div className="mt-3 space-y-2">
+                <p className="text-xs text-muted">
+                  {t("Ask for their email address in the DM above. When they reply with it, we save it under Leads and email them the message and file below.")}
+                </p>
+                <input
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  placeholder={t("Email subject (e.g. Your free guide)")}
+                  maxLength={200}
+                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                />
+                <textarea
+                  value={emailBody}
+                  onChange={(e) => setEmailBody(e.target.value)}
+                  placeholder={t("Email text (e.g. Thanks for asking! Your guide is attached.)")}
+                  rows={4}
+                  maxLength={5000}
+                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none resize-none"
+                />
+                {pickedFile || (storedFile && !removeStoredFile) ? (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                    <span className="min-w-0 truncate text-foreground">
+                      {pickedFile ? pickedFile.name : storedFile?.filename}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (pickedFile) setPickedFile(null);
+                        else setRemoveStoredFile(true);
+                      }}
+                      className="shrink-0 text-xs text-muted hover:text-error"
+                    >
+                      {t("Remove file")}
+                    </button>
+                  </div>
+                ) : (
+                  <label className="block w-full cursor-pointer rounded-lg border border-border py-2 text-center text-sm text-muted hover:text-foreground">
+                    {t("+ Attach A File")}
+                    <input
+                      type="file"
+                      accept={CAMPAIGN_FILE_ACCEPT}
+                      className="hidden"
+                      onChange={(e) => {
+                        pickFile(e.target.files?.[0] ?? null);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                )}
+                {fileError && <p className="text-xs text-error">{fileError}</p>}
+                <p className="text-xs text-muted">
+                  {t("Up to 4 MB. The file is uploaded when you save the campaign.")}
+                </p>
+                <input
+                  value={emailConfirmMessage}
+                  onChange={(e) => setEmailConfirmMessage(e.target.value)}
+                  placeholder={t("DM after the email is sent (e.g. Sent! Check your inbox 📬)")}
+                  maxLength={1000}
+                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-accent/40 focus:outline-none"
+                />
+                <p className="text-xs text-muted">
+                  {t("Only email people who asked for it, and say in your DM what you will send.")}
                 </p>
               </div>
             )}

@@ -86,6 +86,8 @@ model Workspace {
   webhookEvents     WebhookEvent[]
   operationalEvents OperationalEvent[]
   serviceKeys       ServiceKey[]
+  campaignFiles     CampaignFile[]
+  leads             Lead[]
 
   @@index([ownerId])
 }
@@ -164,6 +166,7 @@ model InstagramAccount {
   dmLogs      DmLog[]
   linkClicks  LinkClick[]
   followerSnapshots FollowerSnapshot[]
+  leads       Lead[]
 
   @@index([workspaceId])
 }
@@ -221,6 +224,14 @@ model Automation {
   publicReplyEnabled Boolean @default(false)
   publicReplyMessage String?
   publicReplyMessages String[] @default([])
+  // Email capture: the campaign's DM asks for an email address. When the
+  // person replies with one, it is saved as a Lead and they are emailed the
+  // subject and body below, with the campaign's file attached if it has one.
+  emailCaptureEnabled Boolean @default(false)
+  emailSubject        String?
+  emailBody           String?
+  // DM sent back once the email has gone out.
+  emailConfirmMessage String?
   isActive       Boolean @default(true)
   wholeWordMatch Boolean @default(true)
   reportShareSlug    String? @unique
@@ -234,10 +245,62 @@ model Automation {
   dmLogs           DmLog[]
   trackedLinks     TrackedLink[]
   linkClicks       LinkClick[]
+  emailFile        CampaignFile?
+  leads            Lead[]
 
   @@index([workspaceId])
   @@index([instagramAccountId])
   @@index([postId])
+}
+
+/// The file a campaign emails to people who reply with their address. Stored
+/// in the database so the web app and the worker both reach it without shared
+/// disk or object storage. Never select `data` unless the bytes are needed.
+model CampaignFile {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  automationId String   @unique
+  filename     String
+  contentType  String
+  size         Int
+  data         Bytes
+  createdAt    DateTime @default(now())
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  automation Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+/// An email address someone sent by DM in reply to a campaign. One per person
+/// per campaign; a corrected address replaces the earlier one.
+model Lead {
+  id                 String     @id @default(cuid())
+  workspaceId        String
+  automationId       String
+  instagramAccountId String
+  instagramUserId    String
+  username           String?
+  email              String
+  status             LeadStatus @default(PENDING)
+  // How many emails this person has been sent for this campaign. Capped, so
+  // the DM cannot be used to mail arbitrary addresses over and over.
+  sendCount          Int        @default(0)
+  // The inbound DM that supplied the current address, so a retried job does
+  // not email it twice.
+  lastMessageId      String?
+  errorMessage       String?
+  emailSentAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  workspace        Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  automation       Automation       @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  instagramAccount InstagramAccount @relation(fields: [instagramAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([automationId, instagramUserId])
+  @@index([workspaceId])
+  @@index([instagramAccountId])
 }
 
 model DmLog {
@@ -396,6 +459,12 @@ enum DmStatus {
   SKIPPED_RATE_LIMIT
   SKIPPED_PLAN_LIMIT
   SKIPPED_NO_MATCH
+}
+
+enum LeadStatus {
+  PENDING
+  SENT
+  FAILED
 }
 
 enum WebhookStatus {

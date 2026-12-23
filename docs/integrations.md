@@ -51,7 +51,9 @@ Write tool (scope `campaigns:write`; hidden from keys without it):
   dashboard form. Required: `name`, `dmMessage`, one post trigger (`postId`,
   `matchAnyPost` or `pendingNextReel`) and either `keywords` or `matchAnyWord`.
   Optional: `trackedDestinationUrl`, `secondaryDestinationUrl`, button labels,
-  opening DM, follow prompt, follow-up and public replies. `instagramAccountId`
+  opening DM, follow prompt, follow-up, public replies and email capture
+  (`emailCaptureEnabled`, `emailSubject`, `emailBody`, `emailConfirmMessage`;
+  the file itself is uploaded in the dashboard). `instagramAccountId`
   defaults to the most recently connected account.
 
   The campaign is **always created paused**, and `isActive` is not an accepted

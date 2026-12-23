@@ -79,6 +79,21 @@ export const campaignFieldsSchema = z.object({
     .nullable()
     .describe("Link for an optional second DM button."),
   secondaryButtonLabel: z.string().max(20).optional().nullable(),
+  emailCaptureEnabled: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe(
+      "When someone replies to the DM with their email address, save it and email them. The DM should ask for the address."
+    ),
+  emailSubject: z.string().max(200).optional().nullable(),
+  emailBody: z.string().max(5000).optional().nullable(),
+  emailConfirmMessage: z
+    .string()
+    .max(1000)
+    .optional()
+    .nullable()
+    .describe("DM sent back once the email has gone out."),
   isActive: z.boolean().optional().default(true),
   wholeWordMatch: z.boolean().optional().default(true),
 });
@@ -219,6 +234,16 @@ export async function createCampaign(workspaceId: string, input: unknown) {
         : [],
       publicReplyMessage: parsed.data.publicReplyEnabled
         ? publicReplyList[0] ?? parsed.data.publicReplyMessage ?? null
+        : null,
+      emailCaptureEnabled: parsed.data.emailCaptureEnabled,
+      emailSubject: parsed.data.emailCaptureEnabled
+        ? parsed.data.emailSubject?.trim() || null
+        : null,
+      emailBody: parsed.data.emailCaptureEnabled
+        ? parsed.data.emailBody?.trim() || null
+        : null,
+      emailConfirmMessage: parsed.data.emailCaptureEnabled
+        ? parsed.data.emailConfirmMessage?.trim() || null
         : null,
       isActive: parsed.data.isActive,
       wholeWordMatch: parsed.data.wholeWordMatch,

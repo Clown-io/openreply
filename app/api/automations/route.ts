@@ -47,6 +47,10 @@ const updateAutomationSchema = z.object({
   publicReplyEnabled: z.boolean().optional(),
   publicReplyMessage: z.string().max(1000).optional().nullable(),
   publicReplyMessages: z.array(z.string().max(1000)).max(10).optional(),
+  emailCaptureEnabled: z.boolean().optional(),
+  emailSubject: z.string().max(200).optional().nullable(),
+  emailBody: z.string().max(5000).optional().nullable(),
+  emailConfirmMessage: z.string().max(1000).optional().nullable(),
   isActive: z.boolean().optional(),
   wholeWordMatch: z.boolean().optional(),
   reportShareEnabled: z.boolean().optional(),
@@ -344,6 +348,13 @@ export async function PATCH(request: NextRequest) {
   if (automationData.followUpEnabled === false) {
     automationData.followUpMessage = null;
     automationData.followUpDelayMinutes = 0;
+  }
+  // Turning email capture off clears its texts. The uploaded file and the
+  // leads already collected are kept.
+  if (automationData.emailCaptureEnabled === false) {
+    automationData.emailSubject = null;
+    automationData.emailBody = null;
+    automationData.emailConfirmMessage = null;
   }
   // Any-post / next-reel campaigns carry no specific post.
   if (automationData.matchAnyPost === true || automationData.pendingNextReel === true) {
