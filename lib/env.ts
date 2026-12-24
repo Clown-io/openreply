@@ -71,6 +71,15 @@ export function isUnifiedLogin(): boolean {
 }
 
 /**
+ * Ask for the content-publishing permission when an account connects through
+ * Instagram Login. Opt-in: requesting a permission the Meta app does not have
+ * can make the whole login fail, which would break existing deployments.
+ */
+export function isPublishingEnabled(): boolean {
+  return process.env.INSTAGRAM_PUBLISHING === "true";
+}
+
+/**
  * The public demo hosts, and the only hosts where sign-in is blocked. This repo
  * is something other people clone and deploy; a self-hoster's own domain must
  * never match these and must never be blocked from logging in — that's the

@@ -8,6 +8,7 @@ import {
 import {
   getEncryptionKeyHex,
   getMetaGraphApiVersion,
+  isPublishingEnabled,
   isUnifiedLogin,
   requireEnv,
 } from "@/lib/env";
@@ -112,8 +113,13 @@ export function getAuthorizationUrl(redirectUri: string, state: string): string 
   const params = new URLSearchParams({
     client_id: requireEnv("INSTAGRAM_APP_ID"),
     redirect_uri: redirectUri,
-    scope:
-      "instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments,instagram_business_manage_insights",
+    scope: [
+      "instagram_business_basic",
+      "instagram_business_manage_messages",
+      "instagram_business_manage_comments",
+      "instagram_business_manage_insights",
+      ...(isPublishingEnabled() ? ["instagram_business_content_publish"] : []),
+    ].join(","),
     response_type: "code",
     state,
   });

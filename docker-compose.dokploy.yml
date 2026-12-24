@@ -22,6 +22,11 @@ x-app: &app
     # hex password (openssl rand -hex 32): it goes into a URL unescaped.
     DATABASE_URL: postgresql://openreply:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/openreply
     REDIS_URL: redis://redis:6379
+    MEDIA_DIR: /data/media
+  volumes:
+    # Reel videos between upload and publishing. Shared: web stores and serves
+    # them, the worker deletes them.
+    - mediadata:/data/media
 
 services:
   postgres:
@@ -101,3 +106,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  mediadata:

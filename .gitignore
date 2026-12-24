@@ -44,3 +44,6 @@ next-env.d.ts
 
 /app/generated/prisma
 .gstack/
+
+# reel videos stored in development (MEDIA_DIR)
+/.media/

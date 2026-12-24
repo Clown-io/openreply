@@ -2,9 +2,12 @@ import { createDMWorker } from "@/lib/queue/dm-worker";
 import { recordWorkerHeartbeat } from "@/lib/ops/worker-health";
 import { reconcileComments } from "@/lib/polling/comment-reconciler";
 import { attachPendingNextReels } from "@/lib/automation/attach-next-reel";
+import { createReelWorker } from "@/lib/reels/publish";
+import { sweepOrphanedReelVideos } from "@/lib/reels/storage";
 import os from "node:os";
 
 const worker = createDMWorker();
+const reelWorker = createReelWorker();
 const startedAt = new Date().toISOString();
 const HEARTBEAT_INTERVAL_MS = 30_000;
 // Polling safety net for comments that webhooks miss. Runs in the worker because
@@ -38,6 +41,7 @@ async function poll() {
       console.log("[DM Worker] Next-reel attachment:", attached);
     }
     await reconcileComments();
+    await sweepOrphanedReelVideos();
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error("[DM Worker] Comment reconciliation failed:", message);
@@ -52,7 +56,8 @@ async function shutdown(signal: string) {
   console.log(`[DM Worker] ${signal} received, closing worker`);
   clearInterval(heartbeatTimer);
   clearInterval(pollTimer);
-  await worker.close();
+  // A reel still processing resumes from its container after the restart.
+  await Promise.all([worker.close(), reelWorker.close(true)]);
   process.exit(0);
 }
 

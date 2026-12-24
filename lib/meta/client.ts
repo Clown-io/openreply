@@ -1009,3 +1009,74 @@ export async function debugToken(inputToken: string, accessToken: string) {
   const response = await fetch(url.toString());
   return handleResponse(response);
 }
+
+export type ReelContainerStatus =
+  | "EXPIRED"
+  | "ERROR"
+  | "FINISHED"
+  | "IN_PROGRESS"
+  | "PUBLISHED";
+
+/**
+ * Create the container for a trial reel: a reel shown only to non-followers
+ * until it graduates. Instagram downloads the video from `videoUrl` afterwards,
+ * so it must be publicly reachable. Nothing is visible until publishContainer.
+ */
+export async function createTrialReelContainer(
+  auth: MetaAuth,
+  instagramAccountId: string,
+  reel: {
+    videoUrl: string;
+    caption: string;
+    graduationStrategy: "MANUAL" | "SS_PERFORMANCE";
+  }
+): Promise<{ id: string }> {
+  const response = await fetch(
+    `${instagramGraphBase(auth)}/${instagramAccountId}/media`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${tokenOf(auth)}`,
+      },
+      body: JSON.stringify({
+        media_type: "REELS",
+        video_url: reel.videoUrl,
+        caption: reel.caption,
+        trial_params: { graduation_strategy: reel.graduationStrategy },
+      }),
+    }
+  );
+  return handleResponse(response);
+}
+
+export async function getContainerStatus(
+  auth: MetaAuth,
+  containerId: string
+): Promise<{ status_code: ReelContainerStatus; status?: string }> {
+  const response = await fetch(
+    `${instagramGraphBase(auth)}/${containerId}?fields=status_code,status`,
+    { headers: { Authorization: `Bearer ${tokenOf(auth)}` } }
+  );
+  return handleResponse(response);
+}
+
+/** Make a finished container public. A container can be published only once. */
+export async function publishContainer(
+  auth: MetaAuth,
+  instagramAccountId: string,
+  containerId: string
+): Promise<{ id: string }> {
+  const response = await fetch(
+    `${instagramGraphBase(auth)}/${instagramAccountId}/media_publish`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${tokenOf(auth)}`,
+      },
+      body: JSON.stringify({ creation_id: containerId }),
+    }
+  );
+  return handleResponse(response);
+}

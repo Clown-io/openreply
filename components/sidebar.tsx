@@ -18,6 +18,7 @@ const navItems = [
   { label: "Overview", href: "/overview" },
   { label: "Inbox", href: "/inbox" },
   { label: "Campaigns", href: "/campaigns" },
+  { label: "Reels", href: "/reels" },
   { label: "DM Logs", href: "/logs" },
   { label: "Leads", href: "/leads" },
   { label: "Settings", href: "/settings" },

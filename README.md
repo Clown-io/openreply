@@ -47,6 +47,7 @@ OpenReply is built around Meta's official Instagram private replies. It does not
 - Follow gate. Optionally require a follow before you hand over the link. The DM asks the commenter to follow and tap a button; on tap, OpenReply checks Meta's `is_user_follow_business` flag and only sends the link once they follow, re-prompting until then. It fails open (sends the link anyway) when Instagram does not return follow status, so a real follower is never trapped.
 - Email capture with a file. Ask for an email address in the DM; when the person replies with it, OpenReply saves it under Leads (with CSV export) and emails them your message with an uploaded file attached. See [email capture](docs/email-capture.md).
 - Reel watch time and skip rate. The Overview shows average and total watch time and the skip rate per reel next to views and reach.
+- Trial reels. A connected AI prepares a trial reel with its video and caption; you review and publish it from the dashboard. See [trial reels](docs/trial-reels.md).
 - Personalization. Use `{username}` in your message to greet the commenter by name.
 - Per-account rate limiting. Stays under Meta's documented cap of 750 private replies per hour, and queues the overflow instead of dropping it.
 - Multiple Instagram accounts. Connect several professional accounts under one workspace, each with its own limits.

@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       if (!params.success) return Response.json({ jsonrpc: "2.0", id: rpc.id, error: { code: -32602, message: "Invalid initialize parameters" } });
       result = { protocolVersion: versions.includes(params.data.protocolVersion) ? params.data.protocolVersion : versions.at(-1),
         capabilities: { tools: { listChanged: false } }, serverInfo: { name: "openreply", version: "1.0.0" }, instructions: context.scopes.includes("campaigns:write")
-          ? "Workspace-scoped. create_campaign adds a paused campaign and attach_campaign_file sets a paused campaign's email file; no tool can activate, edit or delete campaigns or send messages."
+          ? "Workspace-scoped. create_campaign adds a paused campaign and attach_campaign_file sets a paused campaign's email file; create_trial_reel prepares a reel that a person must publish. No tool can activate, edit or delete campaigns, publish reels or send messages."
           : "Read-only and workspace-scoped. No tool can modify campaigns or send messages." };
     } else if (rpc.method === "ping") result = {};
     else if (rpc.method === "tools/list") result = { tools: listTools(context) };

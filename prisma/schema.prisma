@@ -88,6 +88,7 @@ model Workspace {
   serviceKeys       ServiceKey[]
   campaignFiles     CampaignFile[]
   leads             Lead[]
+  reelDrafts        ReelDraft[]
 
   @@index([ownerId])
 }
@@ -167,6 +168,7 @@ model InstagramAccount {
   linkClicks  LinkClick[]
   followerSnapshots FollowerSnapshot[]
   leads       Lead[]
+  reelDrafts  ReelDraft[]
 
   @@index([workspaceId])
 }
@@ -459,6 +461,50 @@ enum DmStatus {
   SKIPPED_RATE_LIMIT
   SKIPPED_PLAN_LIMIT
   SKIPPED_NO_MATCH
+}
+
+/// A trial reel prepared over the API, waiting for a person to publish it. Its
+/// caption, mode and video never change once the video is uploaded, so what is
+/// approved is what is published.
+model ReelDraft {
+  id                 String             @id @default(cuid())
+  workspaceId        String
+  instagramAccountId String
+  caption            String
+  graduationStrategy ReelGraduation     @default(MANUAL)
+  status             ReelStatus         @default(AWAITING_VIDEO)
+  // Name of the video in MEDIA_DIR. Null before upload and after publishing.
+  storedName         String?            @unique
+  contentType        String?
+  size               Int?
+  // Secret in the link Instagram downloads the video from. The link answers
+  // only while the status is PUBLISHING.
+  publicToken        String?            @unique
+  containerId        String?
+  mediaId            String?
+  errorMessage       String?
+  publishedAt        DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  workspace        Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  instagramAccount InstagramAccount @relation(fields: [instagramAccountId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([instagramAccountId])
+}
+
+enum ReelGraduation {
+  MANUAL
+  SS_PERFORMANCE
+}
+
+enum ReelStatus {
+  AWAITING_VIDEO
+  READY
+  PUBLISHING
+  PUBLISHED
+  FAILED
 }
 
 enum LeadStatus {

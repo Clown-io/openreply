@@ -148,6 +148,8 @@ Follow `docs/setup.md` → "The Meta app" (Steps 4–9) with these values:
 3. **Permissions** (Instagram Login):
    `instagram_business_basic`, `instagram_business_manage_messages`,
    `instagram_business_manage_comments`, `instagram_business_manage_insights`.
+   To publish trial reels, also `instagram_business_content_publish` with
+   `INSTAGRAM_PUBLISHING=true` (see `docs/trial-reels.md`).
    For Unified login the configuration needs `instagram_basic`,
    `instagram_manage_messages`, `instagram_manage_comments`,
    `instagram_manage_insights` and `business_management`.

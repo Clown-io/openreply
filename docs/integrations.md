@@ -5,8 +5,8 @@ The UI offers 30, 60 or 90 days (default: 30). The API accepts whole days from
 1 to 90. Existing keys are never extended. Copy the token at creation; only its
 SHA-256 hash is stored. Revocation takes effect on subsequent authenticated requests.
 Use HTTPS and never put a token in a URL, source control, screenshots or prompts.
-Every key created in the UI has all three scopes: `campaigns:read`,
-`insights:read` and `campaigns:write`. The key list shows each key's scopes. A
+Every key created in the UI has all four scopes: `campaigns:read`,
+`insights:read`, `campaigns:write` and `reels:write`. The key list shows each key's scopes. A
 key's scopes never change afterwards, so a key created before a scope existed
 does not gain it; revoke it and create a new one. The key-creation API still
 accepts a narrower `scopes` list if you want a read-only key.
@@ -83,13 +83,20 @@ Write tools (scope `campaigns:write`; hidden from keys without it):
   paused**, so a key cannot change what a live campaign sends. Links to private,
   loopback or link-local addresses are refused, including after a redirect.
 
-To attach a file that is on the caller's own disk, upload it over REST instead;
+Reel tools (scope `reels:write`; hidden from keys without it), see
+[trial reels](trial-reels.md):
+
+- `create_trial_reel`: prepares a draft and returns the video upload command.
+  Nothing is posted until a person publishes it in the dashboard.
+- `list_trial_reels`: drafts and their status.
+
+To attach a campaign file that is on the caller's own disk, upload it over REST instead;
 see [Uploading a file](#uploading-a-file). An MCP tool call cannot carry the
 file itself.
 
 Example safe verification: ask your client to list campaigns, then read one
 campaign's destination URLs without changing anything. There are no tools to
-activate, edit, delete or publish campaigns, read account tokens or send messages.
+activate, edit, delete or publish campaigns, publish reels, read account tokens or send messages.
 
 ## REST
 
@@ -114,7 +121,7 @@ JSON request bodies are bounded to 64 KiB including streamed/chunked requests.
 
 ### Uploading a file
 
-The one REST route that writes. It sets the file an email-capture campaign
+Sets the file an email-capture campaign
 emails out, from a file on the caller's disk:
 
 ```sh

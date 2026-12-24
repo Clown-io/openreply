@@ -4,6 +4,8 @@ import { downloadCampaignFile, FileFetchError } from "@/lib/campaigns/fetch-file
 import { attachCampaignFile } from "./campaign-file";
 import { getCampaign, getCampaignStats, listCampaigns } from "./campaigns";
 import { listPosts, MAX_LISTED_POSTS } from "./posts";
+import { createReelDraft, listReelDrafts, reelDraftSchema, reelErrorDetails } from "@/lib/reels/drafts";
+import { getBaseUrl } from "@/lib/env";
 import { requireScope, type ServiceContext, type ServiceScope } from "./auth";
 import { ApiError } from "./http";
 
@@ -33,6 +35,12 @@ const tools: { name: string; description: string; inputSchema: unknown; scope: S
   { name: "attach_campaign_file", scope: "campaigns:write", annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description: "Attach the file that an email-capture campaign emails to people who reply with their address. The server downloads it from a public https link (max 4 MB; PDF, EPUB, Office documents, TXT, CSV, images, MP3 or ZIP) and replaces any file already attached. Works only while the campaign is paused. For a file on your own disk there is no link to give: upload it instead with an HTTP PUT of multipart form data (field 'file') to /api/v1/campaigns/file?id=<campaign id> on this server, with the same Authorization header, e.g. curl -X PUT -H \"Authorization: Bearer <key>\" -F \"file=@guide.pdf\" \"https://<this host>/api/v1/campaigns/file?id=<campaign id>\".",
     inputSchema: z.toJSONSchema(attachSchema, { io: "input" }) },
+  { name: "create_trial_reel", scope: "reels:write", annotations: { ...readOnly, readOnlyHint: false, idempotentHint: false },
+    description: "Prepare a trial reel: an Instagram reel shown first only to people who do not follow the account. This creates a draft and returns the command that uploads its video from your disk (MP4 or MOV, 3 seconds to 15 minutes, max 300 MB, 9:16 recommended). Nothing is posted: a person reviews the draft and publishes it on the Reels page of the dashboard. The caption and video cannot be changed later; create a new draft instead.",
+    inputSchema: z.toJSONSchema(reelDraftSchema, { io: "input" }) },
+  { name: "list_trial_reels", scope: "reels:write", annotations: readOnly,
+    description: "List trial reel drafts and their status: AWAITING_VIDEO, READY (waiting for a person to publish), PUBLISHING, PUBLISHED or FAILED with the reason.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false } },
 ];
 
 export function listTools(context: ServiceContext) {
@@ -49,6 +57,23 @@ export async function callTool(context: ServiceContext, name: string, args: unkn
   if (name === "list_campaigns") {
     if (!z.object({}).strict().safeParse(args).success) throw new ApiError("Invalid tool arguments");
     return listCampaigns(context);
+  }
+  if (name === "list_trial_reels") {
+    if (!z.object({}).strict().safeParse(args).success) throw new ApiError("Invalid tool arguments");
+    return listReelDrafts(context.workspaceId);
+  }
+  if (name === "create_trial_reel") {
+    const input = reelDraftSchema.safeParse(args);
+    if (!input.success) throw new ApiError(`Invalid reel: ${input.error.issues.map(issue => `${issue.path.join(".") || "arguments"}: ${issue.message}`).join("; ")}`);
+    try {
+      const draft = await createReelDraft(context.workspaceId, input.data);
+      const uploadUrl = `${getBaseUrl().replace(/\/$/, "")}/api/v1/reels/video?id=${draft.id}`;
+      return { ...draft, uploadUrl, uploadCommand: `curl -T "<path to video>" -H "Authorization: Bearer <this service key>" "${uploadUrl}"`,
+        note: "Upload the video next. Then ask the owner to review and publish it on the Reels page of the dashboard." };
+    } catch (error) {
+      const known = reelErrorDetails(error);
+      throw known ? new ApiError(known.message, known.status) : error;
+    }
   }
   if (name === "list_posts") {
     const input = postsSchema.safeParse(args);

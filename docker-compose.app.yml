@@ -26,6 +26,10 @@ x-app: &app
   environment:
     DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/openreply}
     REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
+    MEDIA_DIR: /data/media
+  volumes:
+    # Reel videos between upload and publishing, shared by web and worker.
+    - mediadata:/data/media
   depends_on:
     postgres:
       condition: service_healthy
@@ -67,3 +71,6 @@ services:
     depends_on:
       web:
         condition: service_healthy
+
+volumes:
+  mediadata:
