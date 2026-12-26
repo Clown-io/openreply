@@ -3,25 +3,39 @@
 /* ManyChat Alternative — Design System
    Plain and functional. No gradients, glass, glow, or animation. */
 
-@theme inline {
-  --color-background: #ffffff;
-  --color-foreground: #18181b;
-  --color-surface: #f7f7f8;
-  --color-surface-hover: #efeff1;
-  --color-border: #e4e4e7;
-  --color-border-hover: #d4d4d8;
-  --color-muted: #71717a;
+/* light-dark() picks a side from color-scheme, which is set on <html> below.
+   Not `inline`: utilities have to refer to these variables for that to work. */
+@theme static {
+  --color-background: light-dark(#ffffff, #131316);
+  --color-foreground: light-dark(#18181b, #e4e4e7);
+  --color-surface: light-dark(#f7f7f8, #1c1c20);
+  --color-surface-hover: light-dark(#efeff1, #28282d);
+  --color-border: light-dark(#e4e4e7, #303036);
+  --color-border-hover: light-dark(#d4d4d8, #4a4a52);
+  --color-muted: light-dark(#71717a, #a1a1aa);
   --color-accent: #f97316;
   --color-accent-hover: #ea580c;
-  --color-success: #16a34a;
-  --color-error: #dc2626;
-  --color-warning: #d97706;
+  --color-success: light-dark(#16a34a, #4ade80);
+  --color-error: light-dark(#dc2626, #f87171);
+  --color-warning: light-dark(#d97706, #fbbf24);
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, monospace;
 }
 
 html {
   color-scheme: light;
+}
+
+/* Only the dashboard shell sets data-theme, so public pages stay light. It is
+   read from <html> to cover the page background and native controls too. */
+html:has([data-theme="dark"]) {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:has([data-theme="system"]) {
+    color-scheme: dark;
+  }
 }
 
 body {
@@ -89,11 +103,11 @@ select:focus-visible {
   }
 }
 
-@theme inline {
+@theme static {
   --color-zernio-coral: #EB3514;
-  --color-zernio-cream: #F0EFEB;
-  --color-zernio-border: #D9D8D3;
-  --color-zernio-charcoal: #2D2D2D;
+  --color-zernio-cream: light-dark(#F0EFEB, #211F1D);
+  --color-zernio-border: light-dark(#D9D8D3, #3D3A36);
+  --color-zernio-charcoal: light-dark(#2D2D2D, #E7E5E0);
 }
 .zernio-sponsor { background: var(--color-zernio-cream); color: var(--color-zernio-charcoal); border-color: var(--color-zernio-border); }
 .zernio-action { background: var(--color-zernio-coral); color: white; }

@@ -7,6 +7,8 @@
  */
 
 import LanguageSwitcher from "@/components/language-switcher";
+import ThemeSwitcher from "@/components/theme-switcher";
+import type { Theme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n/provider";
 import Link from "next/link";
 import Image from "next/image";
@@ -30,12 +32,16 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
   workspaceName: string;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
 }
 
 export default function Sidebar({
   isOpen,
   onClose,
   workspaceName,
+  theme,
+  onThemeChange,
 }: SidebarProps) {
   const { t } = useI18n();
   const pathname = usePathname();
@@ -95,7 +101,10 @@ export default function Sidebar({
         </nav>
 
         <div className="px-5 py-4 border-t border-border">
-          <div className="mb-4"><LanguageSwitcher /></div>
+          <div className="mb-4 space-y-2">
+            <LanguageSwitcher />
+            <ThemeSwitcher theme={theme} onChange={onThemeChange} />
+          </div>
           <p className="text-sm text-foreground truncate">{workspaceName}</p>
           <p className="text-xs text-muted">{t("Self-hosted")}</p>
           <a

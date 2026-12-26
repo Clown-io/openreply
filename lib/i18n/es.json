@@ -514,5 +514,9 @@
   "(no caption)": "(sin texto)",
   "After the trial: you share it with your followers from the Instagram app.": "Tras la prueba: lo compartes con tus seguidores desde la app de Instagram.",
   "After the trial: Instagram shares it with your followers automatically if it performs well.": "Tras la prueba: Instagram lo comparte automáticamente con tus seguidores si funciona bien.",
-  "Publish trial reel": "Publicar reel de prueba"
+  "Publish trial reel": "Publicar reel de prueba",
+  "Theme": "Tema",
+  "System": "Sistema",
+  "Light": "Claro",
+  "Dark": "Oscuro"
 }

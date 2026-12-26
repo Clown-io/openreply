@@ -1,9 +1,11 @@
 import { I18nProvider } from "@/lib/i18n/provider";
 import { getI18n } from "@/lib/i18n/server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import DashboardShell from "@/components/dashboard-shell";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/client";
+import { resolveTheme, THEME_COOKIE } from "@/lib/theme";
 import { ensureWorkspaceForUser } from "@/lib/workspace";
 
 export async function generateMetadata() {
@@ -33,9 +35,12 @@ export default async function DashboardLayout({
     select: { username: true },
   });
 
+  const theme = resolveTheme((await cookies()).get(THEME_COOKIE)?.value);
+
   return (
     <I18nProvider locale={locale}>
       <DashboardShell
+        initialTheme={theme}
         workspaceName={workspace.name}
         instagramUsername={accounts[0]?.username ?? null}
         instagramAccountCount={accounts.length}
