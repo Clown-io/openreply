@@ -10,8 +10,6 @@ export type { Contributor };
 
 export const GITHUB_URL = "https://github.com/diwenne/openreply";
 export const SETUP_DOCS_URL = `${GITHUB_URL}/blob/main/docs/setup.md`;
-export const ZERNIO_DOCS_URL = `${GITHUB_URL}/blob/main/docs/zernio.md`;
-export const SUPPORT_URL = "https://buymeacoffee.com/diwen";
 
 // GitHub allows 60 anonymous requests an hour per IP, and hosting platforms
 // share IPs, so anonymous requests from a server often get refused. Set

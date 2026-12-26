@@ -9,7 +9,6 @@ import {
 import { DiscordIcon, GithubIcon, XLogoIcon } from "./icons";
 import { LogoMark } from "./logo";
 import { SiteNav, type NavLink } from "./nav";
-import { SponsorCredit } from "./sponsor";
 import "@/app/site.css";
 
 export const siteClass = `site ${geist.className} ${inter.variable}`;
@@ -24,7 +23,6 @@ export async function SiteHeader({ active }: { active?: string }) {
       href: "/contributors",
       current: active === "contributors",
     },
-    { label: "Sponsors", href: "/sponsors", current: active === "sponsors" },
   ];
   return <SiteNav links={links} githubUrl={GITHUB_URL} stars={stars} />;
 }
@@ -98,7 +96,6 @@ export function SiteFooter() {
               Diwen Huang
             </a>
           </span>
-          <SponsorCredit placement="landing-footer" />
         </div>
       </div>
     </footer>

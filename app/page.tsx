@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
-import { zernioLink } from "@/lib/zernio-links";
-import {
-  GITHUB_URL,
-  SETUP_DOCS_URL,
-  ZERNIO_DOCS_URL,
-} from "@/components/site/github";
+import { GITHUB_URL, SETUP_DOCS_URL } from "@/components/site/github";
 import {
   ArrowDownIcon,
   ArrowUpRightIcon,
@@ -22,20 +17,19 @@ import { Carousel } from "@/components/site/carousel";
 import { Faq } from "@/components/site/faq";
 import { Reveal, TaglineReveal } from "@/components/site/reveal";
 import { SiteFooter, SiteHeader, siteClass } from "@/components/site/shell";
-import { SponsorCredit } from "@/components/site/sponsor";
 import { DemoNotice } from "@/components/demo-notice";
 import "./site.css";
 
 export const metadata: Metadata = {
   title: "OpenReply - Open source Instagram comment-to-DM automation",
   description:
-    "A free, self-hosted ManyChat alternative. Turn Instagram keyword comments into automatic private replies. Connect through your own Meta app or optional paid provider Zernio.",
+    "A free, self-hosted ManyChat alternative. Turn Instagram keyword comments into automatic private replies. Connect through your own Meta app.",
 };
 
 const faqs: Array<{ q: string; a: React.ReactNode }> = [
   {
     q: "Is OpenReply free?",
-    a: "Yes. OpenReply is MIT-licensed software with no software subscription or seat limits. You pay for your own infrastructure and any optional services you choose, including Zernio.",
+    a: "Yes. OpenReply is MIT-licensed software with no software subscription or seat limits. You pay for your own infrastructure.",
   },
   {
     q: "Can I use the public demo to send DMs?",
@@ -44,25 +38,7 @@ const faqs: Array<{ q: string; a: React.ReactNode }> = [
         No. Deploy your own instance first. The public demo shows the interface;
         it is not a hosted automation service. The{" "}
         <a href={SETUP_DOCS_URL}>setup guide</a> walks through both processes,
-        the databases, and your provider choice.
-      </>
-    ),
-  },
-  {
-    q: "Do I need Zernio?",
-    a: (
-      <>
-        No. Zernio is an optional paid connection provider and sponsor. It can
-        spare you setting up your own Meta app, while OpenReply still runs on
-        your infrastructure. The direct Meta path stays available.{" "}
-        <a
-          href={zernioLink({ placement: "landing-faq" })}
-          rel="sponsored noopener noreferrer"
-          target="_blank"
-        >
-          Learn about Zernio
-        </a>
-        .
+        the databases, and your Meta app.
       </>
     ),
   },
@@ -73,18 +49,6 @@ const faqs: Array<{ q: string; a: React.ReactNode }> = [
   {
     q: "Which Instagram accounts can I connect?",
     a: "Instagram Business and Creator accounts. Personal accounts are not supported. Connections use the official API, and Instagram’s platform policies still apply.",
-  },
-  {
-    q: "Are there differences between providers?",
-    a: (
-      <>
-        Yes. With Zernio, the post picker shows the latest 25 posts. Reporting
-        needs its analytics add-on and synced data, and follower snapshots can
-        be up to 24 hours old. Inbox previews are omitted when message direction
-        is unavailable; opening threads and replying are supported. Read the{" "}
-        <a href={ZERNIO_DOCS_URL}>provider guide</a> before choosing.
-      </>
-    ),
   },
 ];
 
@@ -119,9 +83,6 @@ export default function Home() {
             <StarIcon />
             The most starred open source ManyChat alternative on GitHub
           </a>
-          <div className="hero-sponsor">
-            <SponsorCredit placement="landing-hero" />
-          </div>
 
           <div
             className="stage"
@@ -200,10 +161,6 @@ export default function Home() {
               <div className="step-visual">
                 <div className="app-provider">
                   <div className="on">
-                    <p className="title-5">Zernio</p>
-                    <p className="caption-5 muted">Managed connection</p>
-                  </div>
-                  <div>
                     <p className="title-5">Your Meta app</p>
                     <p className="caption-5 muted">Direct connection</p>
                   </div>
@@ -224,8 +181,8 @@ export default function Home() {
               <div className="step-text">
                 <h3 className="heading-6">1. Connect your account</h3>
                 <p className="body-6">
-                  Choose Zernio or your own Meta app, then connect an Instagram
-                  Business or Creator account.
+                  Set up your own Meta app, then connect an Instagram Business
+                  or Creator account.
                 </p>
               </div>
             </Reveal>
@@ -456,44 +413,14 @@ export default function Home() {
         {/* Setup */}
         <section id="setup" className="section wrap" style={{ scrollMarginTop: 96, paddingTop: 16 }}>
           <Reveal className="section-head">
-            <h2 className="heading-4">Self-host OpenReply. Choose your connection.</h2>
+            <h2 className="heading-4">Self-host OpenReply with your own Meta app.</h2>
             <p className="body-3">
-              Both options need your own web app, background worker, PostgreSQL,
-              and Redis. OpenReply is free software; hosting and provider costs
-              are separate.
+              You need your own web app, background worker, PostgreSQL, and
+              Redis. OpenReply is free software; hosting costs are separate.
             </p>
           </Reveal>
           <div className="providers">
-            <Reveal className="provider provider-rec">
-              <h3 className="heading-6">Connect with Zernio</h3>
-              <span className="provider-tag caption-5">
-                Recommended for simpler setup
-              </span>
-              <p className="body-6">
-                Use Zernio’s managed Instagram connection instead of creating
-                and reviewing your own Meta app. Save an API key in Settings,
-                choose a profile, and connect your account.
-              </p>
-              <ul className="body-6">
-                <li>No Meta app secrets to configure in OpenReply</li>
-                <li>OpenReply registers the webhook for you</li>
-                <li>Optional paid service and project sponsor</li>
-              </ul>
-              <div className="provider-links">
-                <a
-                  className="link button-sm"
-                  href={zernioLink({ placement: "landing-setup" })}
-                  rel="sponsored noopener noreferrer"
-                  target="_blank"
-                >
-                  Explore Zernio <ArrowUpRightIcon />
-                </a>
-                <a className="link-strong caption-5" href={ZERNIO_DOCS_URL}>
-                  Read setup & feature limits
-                </a>
-              </div>
-            </Reveal>
-            <Reveal className="provider" delay={80}>
+            <Reveal className="provider">
               <h3 className="heading-6">Use your own Meta app</h3>
               <span className="provider-tag caption-5">Direct connection</span>
               <p className="body-6">
@@ -504,7 +431,7 @@ export default function Home() {
               <ul className="body-6">
                 <li>Bring your own Meta app and secrets</li>
                 <li>Handle App Review where required</li>
-                <li>No Zernio account or subscription needed</li>
+                <li>No paid connection provider needed</li>
               </ul>
               <div className="provider-links">
                 <a className="link button-sm" href={`${SETUP_DOCS_URL}#the-meta-app`}>
@@ -515,8 +442,7 @@ export default function Home() {
           </div>
           <p className="setup-note caption-5">
             Instagram’s account requirements, permissions, messaging windows,
-            and rate limits apply with either provider. Existing accounts are
-            never automatically migrated.
+            and rate limits apply.
           </p>
         </section>
 

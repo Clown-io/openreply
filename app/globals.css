@@ -102,21 +102,3 @@ select:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
-
-@theme static {
-  --color-zernio-coral: #EB3514;
-  --color-zernio-cream: light-dark(#F0EFEB, #211F1D);
-  --color-zernio-border: light-dark(#D9D8D3, #3D3A36);
-  --color-zernio-charcoal: light-dark(#2D2D2D, #E7E5E0);
-}
-.zernio-sponsor { background: var(--color-zernio-cream); color: var(--color-zernio-charcoal); border-color: var(--color-zernio-border); }
-.zernio-action { background: var(--color-zernio-coral); color: white; }
-
-@font-face {
-  font-family: 'Zernio Geist';
-  src: url('/fonts/geist-latin.woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-.zernio-sponsor { font-family: 'Zernio Geist', sans-serif; }
